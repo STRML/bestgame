@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-label="Crown &amp; Palisade dual-fortress architecture">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0e17"/>
+      <stop offset="50%" stop-color="#101627"/>
+      <stop offset="100%" stop-color="#0b0e17"/>
+    </linearGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#1e2740" stroke-width="0.7" opacity="0.6"/>
+    </pattern>
+    <pattern id="ward" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="12" fill="#d49a35" opacity="0.10"/>
+    </pattern>
+    <linearGradient id="hwyGrad" gradientUnits="userSpaceOnUse" x1="478" y1="0" x2="722" y2="0">
+      <stop offset="0%" stop-color="#f3c86b"/><stop offset="100%" stop-color="#2bd9ff"/>
+    </linearGradient>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .sans { font-family: system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif; }
+      .serif { font-family: &quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, Georgia, serif; }
+      .blink { animation: pulse 1.4s ease-in-out infinite; }
+      .blink2 { animation: pulse 1.4s ease-in-out 0.35s infinite; }
+      .blink3 { animation: pulse 1.4s ease-in-out 0.7s infinite; }
+      .blink4 { animation: pulse 1.4s ease-in-out 1.05s infinite; }
+      .flowR { stroke-dasharray: 10 8; animation: dashR 1.1s linear infinite; }
+      .flowL { stroke-dasharray: 10 8; animation: dashL 1.3s linear infinite; }
+      @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+      @keyframes dashR { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
+      @keyframes dashL { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 36; } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+      .eq1 { animation: eq 0.7s ease-in-out infinite; transform-box: fill-box; transform-origin: center bottom; }
+      .eq2 { animation: eq 0.55s ease-in-out 0.15s infinite; transform-box: fill-box; transform-origin: center bottom; }
+      .eq3 { animation: eq 0.8s ease-in-out 0.3s infinite; transform-box: fill-box; transform-origin: center bottom; }
+      .eq4 { animation: eq 0.62s ease-in-out 0.45s infinite; transform-box: fill-box; transform-origin: center bottom; }
+      @keyframes eq { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+      .bob { animation: bob 3s ease-in-out infinite; }
+      .bob2 { animation: bob 3s ease-in-out 1.5s infinite; }
+      @keyframes bob { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1198" height="558" rx="16" fill="#0b0e17" stroke="#2d354c" stroke-width="2"/>
+  <rect x="2" y="2" width="1196" height="556" rx="15" fill="url(#grid)"/>
+  <rect x="4" y="4" width="1192" height="552" rx="13" fill="none" stroke="#d49a35" stroke-opacity="0.14" stroke-width="1"/>
+  <rect x="16" y="14" width="1168" height="48" rx="10" fill="#131923" stroke="#2d354c" stroke-width="1.2"/>
+  <rect x="30" y="27" width="10" height="22" rx="2" fill="#f3c86b"/>
+  <rect x="44" y="23" width="10" height="26" rx="2" fill="#ff6b6b"/>
+  <rect x="58" y="27" width="10" height="22" rx="2" fill="#2bd9ff"/>
+  <text x="82" y="45" fill="#ece5d6" class="serif" font-size="20" font-weight="800" letter-spacing="1.5">CROWN &amp; PALISADE</text>
+  <text x="376" y="44" fill="#a9b4ce" class="mono" font-size="11" font-weight="800" letter-spacing="1.4">DUAL-FORTRESS ARCHITECTURE · ONE-WAY COMMAND FLOW</text>
+  <rect x="930" y="25" width="240" height="26" rx="7" fill="#12291f" stroke="#77f2cc" stroke-width="1.4"/>
+  <circle cx="946" cy="38" r="4" fill="#77f2cc" class="blink"/>
+  <text x="1058" y="42" text-anchor="middle" fill="#77f2cc" class="mono" font-size="10.5" font-weight="900">DETERMINISTIC · REPLAYABLE</text>
+  <rect x="24" y="76" width="448" height="466" rx="14" fill="#101523" stroke="#f3c86b" stroke-width="2"/>
+  <rect x="30" y="82" width="436" height="454" rx="10" fill="url(#ward)" opacity="0.55"/>
+  <rect x="30" y="82" width="436" height="40" rx="9" fill="#2a2110"/>
+  <text x="42" y="101" fill="#f3c86b" class="mono" font-size="13" font-weight="900" letter-spacing="1.2">PURE DETERMINISTIC ENGINE</text>
+  <text x="42" y="116" fill="#a9b4ce" class="mono" font-size="10" font-weight="600">src/engine/ · ZERO DOM · ZERO REACT</text>
+  <circle cx="380" cy="102" r="3.6" fill="#f3c86b" class="blink"/>
+  <circle cx="392" cy="102" r="3.6" fill="#f3c86b" class="blink2"/>
+  <circle cx="404" cy="102" r="3.6" fill="#f3c86b" class="blink3"/>
+  <circle cx="416" cy="102" r="3.6" fill="#f3c86b" class="blink4"/>
+  <rect x="430" y="92" width="5" height="18" rx="1.5" fill="#f3c86b" opacity="0.85" class="eq1"/>
+  <rect x="438" y="92" width="5" height="18" rx="1.5" fill="#f3c86b" opacity="0.85" class="eq2"/>
+  <rect x="446" y="92" width="5" height="18" rx="1.5" fill="#f3c86b" opacity="0.85" class="eq3"/>
+  <rect x="454" y="92" width="5" height="18" rx="1.5" fill="#f3c86b" opacity="0.85" class="eq4"/>
+  <rect x="36" y="130" width="424" height="74" rx="9" fill="#131923" stroke="#2d354c" stroke-width="1.2"/>
+  <rect x="36" y="140" width="3" height="54" rx="1.5" fill="#f3c86b"/>
+  <text x="50" y="151" fill="#f3c86b" class="mono" font-size="11.5" font-weight="800">worldGen.ts</text>
+  <text x="448" y="151" text-anchor="end" fill="#55618a" class="mono" font-size="9.5" font-weight="800" letter-spacing="1">SEEDED CONTINENT</text>
+  <text x="50" y="172" fill="#ece5d6" class="sans" font-size="12" font-weight="600">24×24 continent from mulberry32 PRNG + FNV-1a seed hash</text>
+  <text x="50" y="190" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">Same seed → same terrain, houses &amp; barbarian holds, every time</text>
+  <rect x="36" y="212" width="424" height="74" rx="9" fill="#131923" stroke="#2d354c" stroke-width="1.2"/>
+  <rect x="36" y="222" width="3" height="54" rx="1.5" fill="#77f2cc"/>
+  <text x="50" y="233" fill="#77f2cc" class="mono" font-size="11.5" font-weight="800">simulation.ts</text>
+  <text x="448" y="233" text-anchor="end" fill="#55618a" class="mono" font-size="9.5" font-weight="800" letter-spacing="1">TICK CORE</text>
+  <text x="50" y="254" fill="#ece5d6" class="sans" font-size="12" font-weight="600">3-tier Fog of War · 3-slot build queue · 4 training queues</text>
+  <text x="50" y="272" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">Extraction, marches, Market trades &amp; village Policies</text>
+  <rect x="36" y="294" width="424" height="74" rx="9" fill="#131923" stroke="#2d354c" stroke-width="1.2"/>
+  <rect x="36" y="304" width="3" height="54" rx="1.5" fill="#ff6b6b"/>
+  <text x="50" y="315" fill="#ff6b6b" class="mono" font-size="11.5" font-weight="800">combat.ts</text>
+  <text x="448" y="315" text-anchor="end" fill="#55618a" class="mono" font-size="9.5" font-weight="800" letter-spacing="1">SIEGE RESOLVER</text>
+  <text x="50" y="336" fill="#ece5d6" class="sans" font-size="12" font-weight="600">5-phase resolveBattle(): scout → ram → clash → catapult</text>
+  <text x="50" y="354" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">Noble strikes drain loyalty 100 → 0 to annex the village</text>
+  <rect x="36" y="376" width="424" height="74" rx="9" fill="#131923" stroke="#2d354c" stroke-width="1.2"/>
+  <rect x="36" y="386" width="3" height="54" rx="1.5" fill="#c1adff"/>
+  <text x="50" y="397" fill="#c1adff" class="mono" font-size="11.5" font-weight="800">ai.ts</text>
+  <text x="448" y="397" text-anchor="end" fill="#55618a" class="mono" font-size="9.5" font-weight="800" letter-spacing="1">RIVAL HOUSES</text>
+  <text x="50" y="418" fill="#ece5d6" class="sans" font-size="12" font-weight="600">3 distinct AI Houses: Vane · Mirelle · Thorne</text>
+  <text x="50" y="436" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">Decide every 4 ticks with the same rules as the player</text>
+  <rect x="36" y="458" width="424" height="74" rx="9" fill="#131923" stroke="#2d354c" stroke-width="1.2"/>
+  <rect x="36" y="468" width="3" height="54" rx="1.5" fill="#2bd9ff"/>
+  <text x="50" y="479" fill="#2bd9ff" class="mono" font-size="11.5" font-weight="800">storage.ts</text>
+  <text x="448" y="479" text-anchor="end" fill="#55618a" class="mono" font-size="9.5" font-weight="800" letter-spacing="1">SNAPSHOTS</text>
+  <text x="50" y="500" fill="#ece5d6" class="sans" font-size="12" font-weight="600">Versioned SnapshotEnvelope v1 · 12 save slots</text>
+  <text x="50" y="518" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">Validated JSON import/export + shareable #seed URLs</text>
+  <text x="600" y="98" text-anchor="middle" fill="#cbd5e1" class="mono" font-size="11" font-weight="900" letter-spacing="2">COMMAND HIGHWAY</text>
+  <line x1="520" y1="106" x2="680" y2="106" stroke="#3c4760" stroke-width="1"/>
+  <g class="bob">
+    <rect x="490.0" y="124" width="220" height="44" rx="8" fill="#131923" stroke="#2bd9ff" stroke-width="1.4"/>
+    <text x="600" y="142" text-anchor="middle" fill="#2bd9ff" class="mono" font-size="11.5" font-weight="800">GameCommand</text>
+    <text x="600" y="158" text-anchor="middle" fill="#a9b4ce" class="mono" font-size="9.5" font-weight="600">build · train · march · trade</text>
+  </g>
+  <line x1="474" y1="198" x2="726" y2="198" stroke="#3c4760" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+  <line x1="474" y1="198" x2="726" y2="198" stroke="#2bd9ff" stroke-width="2.4" class="flowL"/>
+  <polygon points="474,198 484,192 484,204" fill="#2bd9ff"/>
+  <circle r="5" fill="#2bd9ff"><animateMotion dur="1.8s" repeatCount="indefinite" path="M 722 198 L 480 198"/></circle>
+  <circle r="3" fill="#e6fffb"><animateMotion dur="1.8s" begin="0.9s" repeatCount="indefinite" path="M 722 198 L 480 198"/></circle>
+
+  <rect x="490" y="226" width="220" height="70" rx="10" fill="#1a2230" stroke="#f3c86b" stroke-width="1.8"/>
+  <rect x="490" y="226" width="220" height="70" rx="10" fill="url(#ward)" opacity="0.6"/>
+  <text x="600" y="250" text-anchor="middle" fill="#f3c86b" class="mono" font-size="14" font-weight="900">stepSimulation()</text>
+  <text x="600" y="268" text-anchor="middle" fill="#ece5d6" class="mono" font-size="10.5" font-weight="700">pure (state, cmd) → state</text>
+  <text x="600" y="284" text-anchor="middle" fill="#a9b4ce" class="mono" font-size="9.5" font-weight="600">seeded RNG · no Date · no DOM</text>
+
+  <line x1="474" y1="326" x2="726" y2="326" stroke="#3c4760" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+  <line x1="474" y1="326" x2="726" y2="326" stroke="#f3c86b" stroke-width="2.4" class="flowR"/>
+  <polygon points="726,326 716,320 716,332" fill="#f3c86b"/>
+  <circle r="5" fill="#f3c86b"><animateMotion dur="1.6s" repeatCount="indefinite" path="M 478 326 L 720 326"/></circle>
+  <circle r="3" fill="#fff4d6"><animateMotion dur="1.6s" begin="0.8s" repeatCount="indefinite" path="M 478 326 L 720 326"/></circle>
+  <g class="bob2">
+    <rect x="490.0" y="340" width="220" height="44" rx="8" fill="#131923" stroke="#f3c86b" stroke-width="1.4"/>
+    <text x="600" y="358" text-anchor="middle" fill="#f3c86b" class="mono" font-size="11.5" font-weight="800">GameState</text>
+    <text x="600" y="374" text-anchor="middle" fill="#a9b4ce" class="mono" font-size="9.5" font-weight="600">tiles · villages · marches · fog</text>
+  </g>
+
+  <line x1="474" y1="430" x2="726" y2="430" stroke="#3c4760" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+  <line x1="474" y1="430" x2="726" y2="430" stroke="#c1adff" stroke-width="2" class="flowR"/>
+  <line x1="474" y1="440" x2="726" y2="440" stroke="#c1adff" stroke-width="2" class="flowL" opacity="0.7"/>
+  <circle r="4" fill="#c1adff"><animateMotion dur="2.2s" repeatCount="indefinite" path="M 478 430 L 722 430"/></circle>
+  <circle r="4" fill="#77f2cc"><animateMotion dur="2.6s" repeatCount="indefinite" path="M 722 440 L 478 440"/></circle>
+  <rect x="490" y="456" width="220" height="60" rx="8" fill="#131923" stroke="#c1adff" stroke-width="1.4"/>
+  <text x="600" y="476" text-anchor="middle" fill="#c1adff" class="mono" font-size="11.5" font-weight="800">autosave · JSON export</text>
+  <text x="600" y="492" text-anchor="middle" fill="#a9b4ce" class="mono" font-size="9.5" font-weight="600">SnapshotEnvelope v1 ⇄ localStorage</text>
+  <text x="600" y="507" text-anchor="middle" fill="#77f2cc" class="mono" font-size="9.5" font-weight="700">#seed URL → identical continent</text>
+  <rect x="728" y="76" width="448" height="466" rx="14" fill="#101523" stroke="#2bd9ff" stroke-width="2"/>
+  <rect x="734" y="82" width="436" height="454" rx="10" fill="url(#ward)" opacity="0.55"/>
+  <rect x="734" y="82" width="436" height="40" rx="9" fill="#102a2b"/>
+  <text x="746" y="101" fill="#2bd9ff" class="mono" font-size="13" font-weight="900" letter-spacing="1.2">WAR-ROOM CLIENT &amp; SPRITE FORGE</text>
+  <text x="746" y="116" fill="#a9b4ce" class="mono" font-size="10" font-weight="600">src/sprites · canvas · ui · audio</text>
+  <circle cx="1084" cy="102" r="3.6" fill="#2bd9ff" class="blink"/>
+  <circle cx="1096" cy="102" r="3.6" fill="#2bd9ff" class="blink2"/>
+  <circle cx="1108" cy="102" r="3.6" fill="#2bd9ff" class="blink3"/>
+  <circle cx="1120" cy="102" r="3.6" fill="#2bd9ff" class="blink4"/>
+  <rect x="1134" y="92" width="5" height="18" rx="1.5" fill="#2bd9ff" opacity="0.85" class="eq1"/>
+  <rect x="1142" y="92" width="5" height="18" rx="1.5" fill="#2bd9ff" opacity="0.85" class="eq2"/>
+  <rect x="1150" y="92" width="5" height="18" rx="1.5" fill="#2bd9ff" opacity="0.85" class="eq3"/>
+  <rect x="1158" y="92" width="5" height="18" rx="1.5" fill="#2bd9ff" opacity="0.85" class="eq4"/>
+  <rect x="740" y="130" width="424" height="74" rx="9" fill="#131923" stroke="#2d354c" stroke-width="1.2"/>
+  <rect x="740" y="140" width="3" height="54" rx="1.5" fill="#f3c86b"/>
+  <text x="754" y="151" fill="#f3c86b" class="mono" font-size="11.5" font-weight="800">src/sprites/</text>
+  <text x="1152" y="151" text-anchor="end" fill="#55618a" class="mono" font-size="9.5" font-weight="800" letter-spacing="1">SPRITE FORGE</text>
+  <text x="754" y="172" fill="#ece5d6" class="sans" font-size="12" font-weight="600">39 hand-painted WebP sprites over a procedural atlas</text>
+  <text x="754" y="190" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">Codex 6.3 Astra pixel-art fallback draws anything missing</text>
+  <rect x="740" y="212" width="424" height="74" rx="9" fill="#131923" stroke="#2d354c" stroke-width="1.2"/>
+  <rect x="740" y="222" width="3" height="54" rx="1.5" fill="#2bd9ff"/>
+  <text x="754" y="233" fill="#2bd9ff" class="mono" font-size="11.5" font-weight="800">src/canvas/</text>
+  <text x="1152" y="233" text-anchor="end" fill="#55618a" class="mono" font-size="9.5" font-weight="800" letter-spacing="1">CONTINENT MAP</text>
+  <text x="754" y="254" fill="#ece5d6" class="sans" font-size="12" font-weight="600">High-DPI Canvas 2D continent map + minimap</text>
+  <text x="754" y="272" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">devicePixelRatio-scaled tiles, fog overlay, march paths</text>
+  <rect x="740" y="294" width="424" height="74" rx="9" fill="#131923" stroke="#2d354c" stroke-width="1.2"/>
+  <rect x="740" y="304" width="3" height="54" rx="1.5" fill="#77f2cc"/>
+  <text x="754" y="315" fill="#77f2cc" class="mono" font-size="11.5" font-weight="800">src/ui/</text>
+  <text x="1152" y="315" text-anchor="end" fill="#55618a" class="mono" font-size="9.5" font-weight="800" letter-spacing="1">WAR-ROOM UI</text>
+  <text x="754" y="336" fill="#ece5d6" class="sans" font-size="12" font-weight="600">14-plot sunlit valley diorama for every village</text>
+  <text x="754" y="354" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">Empire · Tech · Reports · Inspector panels in React</text>
+  <rect x="740" y="376" width="424" height="74" rx="9" fill="#131923" stroke="#2d354c" stroke-width="1.2"/>
+  <rect x="740" y="386" width="3" height="54" rx="1.5" fill="#c1adff"/>
+  <text x="754" y="397" fill="#c1adff" class="mono" font-size="11.5" font-weight="800">src/audio/</text>
+  <text x="1152" y="397" text-anchor="end" fill="#55618a" class="mono" font-size="9.5" font-weight="800" letter-spacing="1">SOUND</text>
+  <text x="754" y="418" fill="#ece5d6" class="sans" font-size="12" font-weight="600">Procedural Web Audio synth for every cue</text>
+  <text x="754" y="436" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">Oscillators and envelopes only: zero audio files shipped</text>
+  <rect x="740" y="458" width="424" height="74" rx="9" fill="#131923" stroke="#2d354c" stroke-width="1.2"/>
+  <rect x="740" y="468" width="3" height="54" rx="1.5" fill="#ff6b6b"/>
+  <text x="754" y="479" fill="#ff6b6b" class="mono" font-size="11.5" font-weight="800">ErrorBoundary.tsx</text>
+  <text x="1152" y="479" text-anchor="end" fill="#55618a" class="mono" font-size="9.5" font-weight="800" letter-spacing="1">RESILIENCE</text>
+  <text x="754" y="500" fill="#ece5d6" class="sans" font-size="12" font-weight="600">ErrorBoundary + crash recovery screen</text>
+  <text x="754" y="518" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">A render fault falls back to the last autosave</text>
+</svg>

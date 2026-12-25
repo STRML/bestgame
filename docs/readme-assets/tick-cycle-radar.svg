@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 215" width="1200" height="215" role="img" aria-label="Crown &amp; Palisade deterministic simulation tick">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0e17"/>
+      <stop offset="50%" stop-color="#101627"/>
+      <stop offset="100%" stop-color="#0b0e17"/>
+    </linearGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#1e2740" stroke-width="0.7" opacity="0.6"/>
+    </pattern>
+    <linearGradient id="scanGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="60" y2="0">
+      <stop offset="0%" stop-color="#d49a35" stop-opacity="0"/><stop offset="100%" stop-color="#f3c86b"/>
+    </linearGradient>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .sans { font-family: system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif; }
+      .serif { font-family: &quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, Georgia, serif; }
+      .blink { animation: pulse 1.4s ease-in-out infinite; }
+      .blink2 { animation: pulse 1.4s ease-in-out 0.35s infinite; }
+      .blink3 { animation: pulse 1.4s ease-in-out 0.7s infinite; }
+      .blink4 { animation: pulse 1.4s ease-in-out 1.05s infinite; }
+      .flowR { stroke-dasharray: 10 8; animation: dashR 1.1s linear infinite; }
+      .flowL { stroke-dasharray: 10 8; animation: dashL 1.3s linear infinite; }
+      @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+      @keyframes dashR { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
+      @keyframes dashL { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 36; } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+      .scan { animation: sweep 3.2s linear infinite; }
+      @keyframes sweep { 0% { transform: translateX(0px); } 100% { transform: translateX(1100px); } }
+      .lit1 { animation: lit 3.2s linear infinite; }
+      .lit2 { animation: lit 3.2s linear 0.8s infinite; }
+      .lit3 { animation: lit 3.2s linear 1.6s infinite; }
+      .lit4 { animation: lit 3.2s linear 2.4s infinite; }
+      @keyframes lit { 0% { opacity: 1; } 25% { opacity: 1; } 30%, 100% { opacity: 0.15; } }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1198" height="213" rx="16" fill="#0b0e17" stroke="#2d354c" stroke-width="2"/>
+  <rect x="2" y="2" width="1196" height="211" rx="15" fill="url(#grid)"/>
+  <rect x="4" y="4" width="1192" height="207" rx="13" fill="none" stroke="#d49a35" stroke-opacity="0.14" stroke-width="1"/>
+  <text x="26" y="36" fill="#ece5d6" class="mono" font-size="16" font-weight="900" letter-spacing="1">DETERMINISTIC SIMULATION TICK</text>
+  <text x="372" y="36" fill="#f3c86b" class="mono" font-size="12" font-weight="700">stepSimulation() · 4 ordered phases</text>
+  <rect x="928" y="18" width="246" height="26" rx="7" fill="#2a2110" stroke="#f3c86b" stroke-width="1.4"/>
+  <text x="1051" y="36" text-anchor="middle" fill="#f3c86b" class="mono" font-size="12" font-weight="900" letter-spacing="0.8">1x · 2x · 5x · 10x · +10t</text>
+  <rect x="26" y="56" width="266" height="112" rx="10" fill="#131923" stroke="#f3c86b" stroke-width="1.8"/>
+  <circle cx="276" cy="72" r="4" fill="#f3c86b" class="lit1"/>
+  <text x="40" y="77" fill="#f3c86b" class="mono" font-size="12" font-weight="900" letter-spacing="0.6">1 · EXTRACT &amp; QUEUES</text>
+  <text x="40" y="97" fill="#ece5d6" class="sans" font-size="12" font-weight="650">Wood · clay · iron per tick</text>
+  <text x="40" y="117" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">• 3-slot build queue advances</text>
+  <text x="40" y="134" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">• 4 training queues + research</text>
+  <text x="40" y="151" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">• Loyalty regen every 4 ticks</text>
+  <line x1="296" y1="112" x2="310" y2="112" stroke="#77f2cc" stroke-width="2.4"/>
+  <polygon points="316,112 307,107 307,117" fill="#77f2cc"/>
+  <rect x="320" y="56" width="266" height="112" rx="10" fill="#131923" stroke="#ff6b6b" stroke-width="1.8"/>
+  <circle cx="570" cy="72" r="4" fill="#ff6b6b" class="lit2"/>
+  <text x="334" y="77" fill="#ff6b6b" class="mono" font-size="12" font-weight="900" letter-spacing="0.6">2 · MARCHES &amp; ARRIVALS</text>
+  <text x="334" y="97" fill="#ece5d6" class="sans" font-size="12" font-weight="650">Outbound first, then returning</text>
+  <text x="334" y="117" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">• Attacks, raids, sieges, conquests</text>
+  <text x="334" y="134" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">• Caravans, settlers, expeditions</text>
+  <text x="334" y="151" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">• Battle reports written to log</text>
+  <line x1="590" y1="112" x2="604" y2="112" stroke="#77f2cc" stroke-width="2.4"/>
+  <polygon points="610,112 601,107 601,117" fill="#77f2cc"/>
+  <rect x="614" y="56" width="266" height="112" rx="10" fill="#131923" stroke="#c1adff" stroke-width="1.8"/>
+  <circle cx="864" cy="72" r="4" fill="#c1adff" class="lit3"/>
+  <text x="628" y="77" fill="#c1adff" class="mono" font-size="12" font-weight="900" letter-spacing="0.6">3 · AI HOUSES &amp; LOYALTY</text>
+  <text x="628" y="97" fill="#ece5d6" class="sans" font-size="12" font-weight="650">Vane · Mirelle · Thorne</text>
+  <text x="628" y="117" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">• Every 4 ticks each House decides</text>
+  <text x="628" y="134" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">• Build, recruit, raid, conquer</text>
+  <text x="628" y="151" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">• Barbarian holds stay put</text>
+  <line x1="884" y1="112" x2="898" y2="112" stroke="#77f2cc" stroke-width="2.4"/>
+  <polygon points="904,112 895,107 895,117" fill="#77f2cc"/>
+  <rect x="908" y="56" width="266" height="112" rx="10" fill="#131923" stroke="#77f2cc" stroke-width="1.8"/>
+  <circle cx="1158" cy="72" r="4" fill="#77f2cc" class="lit4"/>
+  <text x="922" y="77" fill="#77f2cc" class="mono" font-size="12" font-weight="900" letter-spacing="0.6">4 · FOG &amp; VICTORY CHECK</text>
+  <text x="922" y="97" fill="#ece5d6" class="sans" font-size="12" font-weight="650">Recompute 3-tier visibility</text>
+  <text x="922" y="117" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">• Unexplored → explored → visible</text>
+  <text x="922" y="134" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">• Flag eliminated factions</text>
+  <text x="922" y="151" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">• Victory / defeat resolution</text>
+  <rect x="26" y="182" width="1148" height="16" rx="8" fill="#131923" stroke="#2d354c"/>
+  <line x1="313.0" y1="184" x2="313.0" y2="196" stroke="#3c4760" stroke-width="1"/>
+  <line x1="600.0" y1="184" x2="600.0" y2="196" stroke="#3c4760" stroke-width="1"/>
+  <line x1="887.0" y1="184" x2="887.0" y2="196" stroke="#3c4760" stroke-width="1"/>
+  <g class="scan"><rect x="28" y="184" width="46" height="12" rx="6" fill="url(#scanGrad)"/><rect x="66" y="184" width="8" height="12" rx="4" fill="#fff4d6"/></g>
+</svg>

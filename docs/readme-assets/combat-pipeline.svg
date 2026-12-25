@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 365" width="1200" height="365" role="img" aria-label="Crown &amp; Palisade five-phase siege and conquest pipeline">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0e17"/>
+      <stop offset="50%" stop-color="#101627"/>
+      <stop offset="100%" stop-color="#0b0e17"/>
+    </linearGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#1e2740" stroke-width="0.7" opacity="0.6"/>
+    </pattern>
+    <linearGradient id="spine" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="1160" y2="0">
+      <stop offset="0%" stop-color="#2bd9ff"/><stop offset="25%" stop-color="#f3c86b"/>
+      <stop offset="50%" stop-color="#ff6b6b"/><stop offset="75%" stop-color="#c1adff"/><stop offset="100%" stop-color="#77f2cc"/>
+    </linearGradient>
+    <linearGradient id="loyal" gradientUnits="userSpaceOnUse" x1="300" y1="0" x2="760" y2="0">
+      <stop offset="0%" stop-color="#dc4a4a"/><stop offset="100%" stop-color="#f3c86b"/>
+    </linearGradient>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .sans { font-family: system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif; }
+      .serif { font-family: &quot;Iowan Old Style&quot;, &quot;Palatino Linotype&quot;, Palatino, Georgia, serif; }
+      .blink { animation: pulse 1.4s ease-in-out infinite; }
+      .blink2 { animation: pulse 1.4s ease-in-out 0.35s infinite; }
+      .blink3 { animation: pulse 1.4s ease-in-out 0.7s infinite; }
+      .blink4 { animation: pulse 1.4s ease-in-out 1.05s infinite; }
+      .flowR { stroke-dasharray: 10 8; animation: dashR 1.1s linear infinite; }
+      .flowL { stroke-dasharray: 10 8; animation: dashL 1.3s linear infinite; }
+      @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+      @keyframes dashR { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
+      @keyframes dashL { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 36; } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+      .drain { animation: drain 5s ease-in-out infinite; transform-box: fill-box; transform-origin: left center; }
+      @keyframes drain { 0% { transform: scaleX(1); } 70% { transform: scaleX(0.02); } 85%, 100% { transform: scaleX(0.02); } }
+      .flag { animation: flag 5s ease-in-out infinite; }
+      @keyframes flag { 0%, 66% { opacity: 0.25; } 74%, 96% { opacity: 1; } 100% { opacity: 0.25; } }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1198" height="363" rx="16" fill="#0b0e17" stroke="#2d354c" stroke-width="2"/>
+  <rect x="2" y="2" width="1196" height="361" rx="15" fill="url(#grid)"/>
+  <rect x="4" y="4" width="1192" height="357" rx="13" fill="none" stroke="#d49a35" stroke-opacity="0.14" stroke-width="1"/>
+  <text x="26" y="36" fill="#ece5d6" class="mono" font-size="16" font-weight="900" letter-spacing="1">5-PHASE SIEGE &amp; CONQUEST GAUNTLET</text>
+  <text x="400" y="36" fill="#f3c86b" class="mono" font-size="12" font-weight="700">combat.ts · resolveBattle()</text>
+  <text x="1174" y="36" text-anchor="end" fill="#a9b4ce" class="mono" font-size="11" font-weight="700">seeded RNG · same inputs → same battle report</text>
+  <rect x="26" y="54" width="216" height="148" rx="10" fill="#131923" stroke="#2bd9ff" stroke-width="1.8"/>
+  <rect x="27" y="55" width="214" height="32" rx="9" fill="#102a2b"/>
+  <circle cx="46" cy="71" r="10" fill="#0b0e17" stroke="#2bd9ff" stroke-width="1.6"/>
+  <text x="46" y="75" text-anchor="middle" fill="#2bd9ff" class="mono" font-size="11" font-weight="900">1</text>
+  <text x="64" y="76" fill="#2bd9ff" class="mono" font-size="12" font-weight="900" letter-spacing="0.6">SCOUT DUEL</text>
+  <text x="40" y="108" fill="#ece5d6" class="sans" font-size="11" font-weight="600">Scouts ×1.25 vs defender scouts</text>
+  <text x="40" y="127" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">Wall +5%/lvl to defending scouts</text>
+  <text x="40" y="146" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">Espionage Network ×1.35</text>
+  <rect x="38" y="172" width="192" height="20" rx="6" fill="#0b0e17" stroke="#2bd9ff" stroke-opacity="0.6"/>
+  <text x="134.0" y="186" text-anchor="middle" fill="#2bd9ff" class="mono" font-size="10" font-weight="800" letter-spacing="0.8">OUT ▸ INTEL ON GARRISON</text>
+  <line x1="134.0" y1="202" x2="134.0" y2="222" stroke="#2bd9ff" stroke-width="1.6" stroke-dasharray="3 3"/>
+  <circle cx="134.0" cy="226" r="5" fill="#0b0e17" stroke="#2bd9ff" stroke-width="2"/>
+  <polygon points="257,128 248,122 248,134" fill="#2bd9ff"/>
+  <rect x="259" y="54" width="216" height="148" rx="10" fill="#131923" stroke="#f3c86b" stroke-width="1.8"/>
+  <rect x="260" y="55" width="214" height="32" rx="9" fill="#2a2110"/>
+  <circle cx="279" cy="71" r="10" fill="#0b0e17" stroke="#f3c86b" stroke-width="1.6"/>
+  <text x="279" y="75" text-anchor="middle" fill="#f3c86b" class="mono" font-size="11" font-weight="900">2</text>
+  <text x="297" y="76" fill="#f3c86b" class="mono" font-size="12" font-weight="900" letter-spacing="0.6">RAM WALL BREACH</text>
+  <text x="273" y="108" fill="#ece5d6" class="sans" font-size="11" font-weight="600">Rams knock wall levels down</text>
+  <text x="273" y="127" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">before the main clash begins</text>
+  <text x="273" y="146" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">Breached wall = weaker defence</text>
+  <rect x="271" y="172" width="192" height="20" rx="6" fill="#0b0e17" stroke="#f3c86b" stroke-opacity="0.6"/>
+  <text x="367.0" y="186" text-anchor="middle" fill="#f3c86b" class="mono" font-size="10" font-weight="800" letter-spacing="0.8">OUT ▸ WALL BEFORE → AFTER</text>
+  <line x1="367.0" y1="202" x2="367.0" y2="222" stroke="#f3c86b" stroke-width="1.6" stroke-dasharray="3 3"/>
+  <circle cx="367.0" cy="226" r="5" fill="#0b0e17" stroke="#f3c86b" stroke-width="2"/>
+  <polygon points="490,128 481,122 481,134" fill="#f3c86b"/>
+  <rect x="492" y="54" width="216" height="148" rx="10" fill="#131923" stroke="#ff6b6b" stroke-width="1.8"/>
+  <rect x="493" y="55" width="214" height="32" rx="9" fill="#2c1416"/>
+  <circle cx="512" cy="71" r="10" fill="#0b0e17" stroke="#ff6b6b" stroke-width="1.6"/>
+  <text x="512" y="75" text-anchor="middle" fill="#ff6b6b" class="mono" font-size="11" font-weight="900">3</text>
+  <text x="530" y="76" fill="#ff6b6b" class="mono" font-size="12" font-weight="900" letter-spacing="0.6">INF / CAV CLASH</text>
+  <text x="506" y="108" fill="#ece5d6" class="sans" font-size="11" font-weight="600">Infantry + cavalry vs garrison</text>
+  <text x="506" y="127" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">Def: +20/wall lvl, terrain, policy</text>
+  <text x="506" y="146" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">Att: Smithy, techs, Banner relic</text>
+  <rect x="504" y="172" width="192" height="20" rx="6" fill="#0b0e17" stroke="#ff6b6b" stroke-opacity="0.6"/>
+  <text x="600.0" y="186" text-anchor="middle" fill="#ff6b6b" class="mono" font-size="10" font-weight="800" letter-spacing="0.8">OUT ▸ SURVIVORS + WINNER</text>
+  <line x1="600.0" y1="202" x2="600.0" y2="222" stroke="#ff6b6b" stroke-width="1.6" stroke-dasharray="3 3"/>
+  <circle cx="600.0" cy="226" r="5" fill="#0b0e17" stroke="#ff6b6b" stroke-width="2"/>
+  <polygon points="723,128 714,122 714,134" fill="#ff6b6b"/>
+  <rect x="725" y="54" width="216" height="148" rx="10" fill="#131923" stroke="#c1adff" stroke-width="1.8"/>
+  <rect x="726" y="55" width="214" height="32" rx="9" fill="#231c3d"/>
+  <circle cx="745" cy="71" r="10" fill="#0b0e17" stroke="#c1adff" stroke-width="1.6"/>
+  <text x="745" y="75" text-anchor="middle" fill="#c1adff" class="mono" font-size="11" font-weight="900">4</text>
+  <text x="763" y="76" fill="#c1adff" class="mono" font-size="12" font-weight="900" letter-spacing="0.6">CATAPULT DEMO</text>
+  <text x="739" y="108" fill="#ece5d6" class="sans" font-size="11" font-weight="600">Surviving catapults hit a target</text>
+  <text x="739" y="127" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">Barracks by default, else HQ</text>
+  <text x="739" y="146" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">HQ / Farm / Warehouse floor lvl 1</text>
+  <rect x="737" y="172" width="192" height="20" rx="6" fill="#0b0e17" stroke="#c1adff" stroke-opacity="0.6"/>
+  <text x="833.0" y="186" text-anchor="middle" fill="#c1adff" class="mono" font-size="10" font-weight="800" letter-spacing="0.8">OUT ▸ BUILDING LVL −N</text>
+  <line x1="833.0" y1="202" x2="833.0" y2="222" stroke="#c1adff" stroke-width="1.6" stroke-dasharray="3 3"/>
+  <circle cx="833.0" cy="226" r="5" fill="#0b0e17" stroke="#c1adff" stroke-width="2"/>
+  <polygon points="956,128 947,122 947,134" fill="#c1adff"/>
+  <rect x="958" y="54" width="216" height="148" rx="10" fill="#131923" stroke="#77f2cc" stroke-width="1.8"/>
+  <rect x="959" y="55" width="214" height="32" rx="9" fill="#12291f"/>
+  <circle cx="978" cy="71" r="10" fill="#0b0e17" stroke="#77f2cc" stroke-width="1.6"/>
+  <text x="978" y="75" text-anchor="middle" fill="#77f2cc" class="mono" font-size="11" font-weight="900">5</text>
+  <text x="996" y="76" fill="#77f2cc" class="mono" font-size="12" font-weight="900" letter-spacing="0.6">PLUNDER &amp; NOBLE</text>
+  <text x="972" y="108" fill="#ece5d6" class="sans" font-size="11" font-weight="600">Noble drops loyalty 20–35 a hit</text>
+  <text x="972" y="127" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">+5 Heraldic Law · Sovereign Seal</text>
+  <text x="972" y="146" fill="#a9b4ce" class="sans" font-size="11" font-weight="500">No conquest? Carry off the loot</text>
+  <rect x="970" y="172" width="192" height="20" rx="6" fill="#0b0e17" stroke="#77f2cc" stroke-opacity="0.6"/>
+  <text x="1066.0" y="186" text-anchor="middle" fill="#77f2cc" class="mono" font-size="10" font-weight="800" letter-spacing="0.8">OUT ▸ ANNEX OR PLUNDER</text>
+  <line x1="1066.0" y1="202" x2="1066.0" y2="222" stroke="#77f2cc" stroke-width="1.6" stroke-dasharray="3 3"/>
+  <circle cx="1066.0" cy="226" r="5" fill="#0b0e17" stroke="#77f2cc" stroke-width="2"/>
+  <line x1="40" y1="226" x2="1160" y2="226" stroke="#3c4760" stroke-width="8" stroke-linecap="round" opacity="0.45"/>
+  <line x1="40" y1="226" x2="1160" y2="226" stroke="url(#spine)" stroke-width="3" class="flowR"/>
+  <circle r="5.5" fill="#fff4d6" opacity="0.95"><animateMotion dur="4.0s" begin="0s" repeatCount="indefinite" path="M 44 226 L 1156 226"/></circle>
+  <circle r="5.5" fill="#fff4d6" opacity="0.95"><animateMotion dur="4.0s" begin="1.33s" repeatCount="indefinite" path="M 44 226 L 1156 226"/></circle>
+  <circle r="5.5" fill="#fff4d6" opacity="0.95"><animateMotion dur="4.0s" begin="2.66s" repeatCount="indefinite" path="M 44 226 L 1156 226"/></circle>
+  <circle cx="134.0" cy="226" r="2" fill="#fff4d6"/>
+  <circle cx="367.0" cy="226" r="2" fill="#fff4d6"/>
+  <circle cx="600.0" cy="226" r="2" fill="#fff4d6"/>
+  <circle cx="833.0" cy="226" r="2" fill="#fff4d6"/>
+  <circle cx="1066.0" cy="226" r="2" fill="#fff4d6"/>
+  <rect x="26" y="244" width="1148" height="38" rx="8" fill="#131923" stroke="#2d354c" stroke-width="1.2"/>
+  <text x="40" y="268" fill="#cbd5e1" class="mono" font-size="11" font-weight="900" letter-spacing="1.6">MODIFIERS</text>
+  <rect x="132" y="251" width="200" height="24" rx="6" fill="#0b0e17" stroke="#ff6b6b" stroke-width="1.2"/>
+  <text x="142" y="267" fill="#ff6b6b" class="mono" font-size="10.5" font-weight="900">WALL</text>
+  <text x="322" y="267" text-anchor="end" fill="#a9b4ce" class="mono" font-size="9.5" font-weight="600">+20 def/lvl · +5%/lvl</text>
+  <rect x="340" y="251" width="200" height="24" rx="6" fill="#0b0e17" stroke="#77f2cc" stroke-width="1.2"/>
+  <text x="350" y="267" fill="#77f2cc" class="mono" font-size="10.5" font-weight="900">TERRAIN</text>
+  <text x="530" y="267" text-anchor="end" fill="#a9b4ce" class="mono" font-size="9.5" font-weight="600">tile defenseMod</text>
+  <rect x="548" y="251" width="200" height="24" rx="6" fill="#0b0e17" stroke="#2bd9ff" stroke-width="1.2"/>
+  <text x="558" y="267" fill="#2bd9ff" class="mono" font-size="10.5" font-weight="900">SMITHY</text>
+  <text x="738" y="267" text-anchor="end" fill="#a9b4ce" class="mono" font-size="9.5" font-weight="600">+4% def/lvl</text>
+  <rect x="756" y="251" width="200" height="24" rx="6" fill="#0b0e17" stroke="#c1adff" stroke-width="1.2"/>
+  <text x="766" y="267" fill="#c1adff" class="mono" font-size="10.5" font-weight="900">POLICY</text>
+  <text x="946" y="267" text-anchor="end" fill="#a9b4ce" class="mono" font-size="9.5" font-weight="600">village defenseMod</text>
+  <rect x="964" y="251" width="200" height="24" rx="6" fill="#0b0e17" stroke="#f3c86b" stroke-width="1.2"/>
+  <text x="974" y="267" fill="#f3c86b" class="mono" font-size="10.5" font-weight="900">RELICS</text>
+  <text x="1154" y="267" text-anchor="end" fill="#a9b4ce" class="mono" font-size="9.5" font-weight="600">Banner of Iron +10% att</text>
+  <rect x="26" y="292" width="1148" height="54" rx="10" fill="#1c1215" stroke="#dc4a4a" stroke-width="1.8"/>
+  <text x="42" y="316" fill="#ff6b6b" class="mono" font-size="12" font-weight="900" letter-spacing="1.5">LOYALTY</text>
+  <text x="42" y="334" fill="#f3c86b" class="mono" font-size="12" font-weight="900">100 → 0</text>
+  <rect x="130" y="309" width="380" height="20" rx="6" fill="#0b0e17" stroke="#3c4760"/>
+  <rect x="133" y="312" width="374" height="14" rx="4" fill="url(#loyal)" class="drain"/>
+  <text x="524" y="324" fill="#f3c86b" class="mono" font-size="16" font-weight="900">⇒</text>
+  <g class="flag"><rect x="548" y="306" width="210" height="26" rx="7" fill="#2a2110" stroke="#f3c86b" stroke-width="1.6"/>
+  <text x="653" y="323" text-anchor="middle" fill="#f3c86b" class="mono" font-size="12" font-weight="900" letter-spacing="1.2">VILLAGE ANNEXED</text></g>
+  <text x="780" y="316" fill="#ece5d6" class="sans" font-size="12.5" font-weight="700">Oversnobling &amp; Origin-Capture Safety Guard</text>
+  <text x="780" y="334" fill="#a9b4ce" class="sans" font-size="10.5" font-weight="500">Extra nobles ride home · captured village resets to 25 loyalty</text>
+</svg>
