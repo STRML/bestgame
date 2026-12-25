@@ -4,6 +4,13 @@ import {
   paintedImage, settlementKey, settlementSprite, spriteCanvas, terrainSprite,
 } from '../sprites';
 import { getMarchCurrentPosition } from '../engine/simulation';
+import {
+  FOG_PIXELS_PER_TILE,
+  TERRAIN_PIXELS_PER_TILE,
+  getBlendedTerrainCanvas,
+  getFogOverlayCanvas,
+  hash2D,
+} from './terrainBlender';
 import type {
   ArmyMarch,
   GameState,
@@ -157,11 +164,6 @@ const TERRAIN_BASE_COLORS: Record<TerrainType, string> = {
   ancient_ruins: '#2a282c',
 };
 
-function tileHash(x: number, y: number) {
-  const h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263);
-  return (h ^ (h >>> 13)) >>> 0;
-}
-
 /** Procedural pixel art stays crisp when it stands in for a painted asset that has not decoded. */
 function drawCrisp(ctx: CanvasRenderingContext2D, img: CanvasImageSource, x: number, y: number, w: number, h: number) {
   ctx.imageSmoothingEnabled = false;
@@ -169,42 +171,43 @@ function drawCrisp(ctx: CanvasRenderingContext2D, img: CanvasImageSource, x: num
   ctx.imageSmoothingEnabled = true;
 }
 
-function drawPaintedTerrain(
+function drawWaterShimmer(
   ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
   tile: Tile,
   px: number,
   py: number,
   size: number,
-  timeSec: number,
-  stillMode: boolean
+  timeSec: number
 ) {
-  const h = tileHash(tile.x, tile.y);
+  const isOasis = tile.terrain === 'oasis';
+  const glintCount = isOasis ? 1 : 2;
   ctx.save();
-  if (h & 1) {
-    ctx.translate(px + size, py);
-    ctx.scale(-1, 1);
-    ctx.drawImage(img, -0.25, -0.25, size + 0.5, size + 0.5);
-  } else {
-    ctx.drawImage(img, px - 0.25, py - 0.25, size + 0.5, size + 0.5);
+  ctx.lineCap = 'round';
+
+  for (let i = 0; i < glintCount; i++) {
+    const ox = hash2D(tile.x * 3 + i, tile.y * 5 + 1, 613);
+    const oy = hash2D(tile.x * 7 + 2, tile.y * 3 + i, 619);
+    const phase = timeSec * 0.65 + (tile.x + ox) * 1.15 + (tile.y + oy) * 0.85 + i * 2.1;
+    const wave = 0.5 + 0.5 * Math.sin(phase);
+    const alpha = (isOasis ? 0.24 : 0.17) * wave * wave;
+    if (alpha < 0.015) continue;
+
+    const cx = px + size * (isOasis ? 0.5 : 0.26 + ox * 0.48) + Math.sin(phase * 0.7) * size * 0.05;
+    const cy = py + size * (isOasis ? 0.5 : 0.28 + oy * 0.44) + Math.cos(phase * 0.5) * size * 0.025;
+    const halfLen = size * (isOasis ? 0.13 : 0.12 + ox * 0.08);
+
+    const grad = ctx.createLinearGradient(cx - halfLen, cy, cx + halfLen, cy);
+    grad.addColorStop(0, 'rgba(224, 246, 255, 0)');
+    grad.addColorStop(0.5, `rgba(224, 246, 255, ${alpha})`);
+    grad.addColorStop(1, 'rgba(224, 246, 255, 0)');
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = Math.max(1, size * 0.032);
+    ctx.beginPath();
+    ctx.moveTo(cx - halfLen, cy);
+    ctx.lineTo(cx + halfLen, cy);
+    ctx.stroke();
   }
   ctx.restore();
-
-  // Deterministic micro-variation so repeated tiles do not read as a stamp.
-  const shade = (((h >>> 3) % 7) - 3) * 0.014;
-  ctx.fillStyle = shade > 0 ? `rgba(255, 238, 200, ${shade})` : `rgba(8, 12, 18, ${-shade})`;
-  ctx.fillRect(px, py, size + 0.5, size + 0.5);
-
-  if (!stillMode && (tile.terrain === 'water' || tile.terrain === 'oasis')) {
-    const wave = (timeSec * 0.22 + (tile.x + tile.y) * 0.17) % 1;
-    const band = px - size + wave * size * 3;
-    const grad = ctx.createLinearGradient(band, py, band + size * 0.9, py + size);
-    grad.addColorStop(0, 'rgba(200, 236, 255, 0)');
-    grad.addColorStop(0.5, `rgba(200, 236, 255, ${tile.terrain === 'oasis' ? 0.12 : 0.09})`);
-    grad.addColorStop(1, 'rgba(200, 236, 255, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(px, py, size + 0.5, size + 0.5);
-  }
 }
 
 function groundShadow(ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number, alpha: number) {
@@ -493,67 +496,177 @@ export function renderContinentMap(
   const minY = clamp(Math.floor(-topLeft.y / tileSize) - 1, 0, state.mapHeight - 1);
   const maxY = clamp(Math.ceil((viewportHeight - topLeft.y) / tileSize) + 1, 0, state.mapHeight - 1);
 
-  // 1. Render Terrain + Fog-of-War Layer
-  for (let ty = minY; ty <= maxY; ty++) {
-    for (let tx = minX; tx <= maxX; tx++) {
-      const idx = ty * state.mapWidth + tx;
-      const tile = state.tiles[idx];
-      const vis = state.visibility[idx];
-      const px = topLeft.x + tx * tileSize;
-      const py = topLeft.y + ty * tileSize;
+  // 1. Render Unified Blended Terrain + Soft Fog-of-War Layer
+  const mapPxW = state.mapWidth * tileSize;
+  const mapPxH = state.mapHeight * tileSize;
+  const blendedTerrain = getBlendedTerrainCanvas(state);
+  const fogOverlay = getFogOverlayCanvas(state);
+  const dstX = topLeft.x + minX * tileSize;
+  const dstY = topLeft.y + minY * tileSize;
+  const dstW = (maxX - minX + 1) * tileSize;
+  const dstH = (maxY - minY + 1) * tileSize;
 
-      if (vis === 'unexplored') {
-        ctx.fillStyle = '#0a0e14';
-        ctx.fillRect(px, py, tileSize + 0.5, tileSize + 0.5);
-        // Subtle cartographic compass grid ticks inside shroud
-        ctx.strokeStyle = 'rgba(226, 217, 198, 0.045)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(px, py, tileSize, tileSize);
-        if ((tx + ty) % 4 === 0 && tileSize >= 24) {
-          const cx = px + tileSize * 0.5;
-          const cy = py + tileSize * 0.5;
-          ctx.beginPath();
-          ctx.moveTo(cx - 3, cy);
-          ctx.lineTo(cx + 3, cy);
-          ctx.moveTo(cx, cy - 3);
-          ctx.lineTo(cx, cy + 3);
-          ctx.stroke();
+  if (blendedTerrain) {
+    // Draw only the visible sub-region of the seamlessly splatted continent canvas
+    const srcX = minX * TERRAIN_PIXELS_PER_TILE;
+    const srcY = minY * TERRAIN_PIXELS_PER_TILE;
+    const srcW = (maxX - minX + 1) * TERRAIN_PIXELS_PER_TILE;
+    const srcH = (maxY - minY + 1) * TERRAIN_PIXELS_PER_TILE;
+    ctx.drawImage(blendedTerrain, srcX, srcY, srcW, srcH, dstX, dstY, dstW, dstH);
+
+    // Subtle organic water glints inside visible water/oasis tiles (never square boxes)
+    if (!stillMode) {
+      for (let ty = minY; ty <= maxY; ty++) {
+        for (let tx = minX; tx <= maxX; tx++) {
+          const idx = ty * state.mapWidth + tx;
+          if (state.visibility[idx] !== 'visible') continue;
+          const tile = state.tiles[idx];
+          if (tile.terrain === 'water' || tile.terrain === 'oasis') {
+            drawWaterShimmer(ctx, tile, topLeft.x + tx * tileSize, topLeft.y + ty * tileSize, tileSize, timeSec);
+          }
         }
-        continue;
       }
+    }
 
-      const painted = paintedImage(getTerrainSpriteUrl(tile.terrain));
-      const visited = vis === 'explored'
-        ? state.exploredMemory[`${tx},${ty}`]?.ruinVisited
-        : tile.ruinSite?.visited;
-      const sprite = painted ? null : spriteCanvas(terrainSprite(tile, !!visited, phase));
-      if (painted) {
-        drawPaintedTerrain(ctx, painted, tile, px, py, tileSize, timeSec, stillMode);
-      } else if (sprite) {
-        drawCrisp(ctx, sprite, px, py, tileSize, tileSize);
-      } else {
-        ctx.fillStyle = TERRAIN_BASE_COLORS[tile.terrain];
-        ctx.fillRect(px, py, tileSize + 0.5, tileSize + 0.5);
-      }
-
-      // Grid hairline
-      ctx.strokeStyle = 'rgba(226, 217, 198, 0.08)';
+    // Ultra-subtle cartographic vertex pips strictly at interior intersections of 4 revealed tiles
+    if (tileSize >= 32) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(236, 229, 214, 0.14)';
       ctx.lineWidth = 1;
-      ctx.strokeRect(px, py, tileSize, tileSize);
+      const arm = Math.min(3, tileSize * 0.055);
+      const vMinX = Math.max(1, minX);
+      const vMaxX = Math.min(state.mapWidth - 1, maxX + 1);
+      const vMinY = Math.max(1, minY);
+      const vMaxY = Math.min(state.mapHeight - 1, maxY + 1);
+      ctx.beginPath();
+      for (let ty = vMinY; ty <= vMaxY; ty++) {
+        const row = ty * state.mapWidth;
+        const prevRow = row - state.mapWidth;
+        for (let tx = vMinX; tx <= vMaxX; tx++) {
+          if (
+            state.visibility[row + tx] === 'unexplored' ||
+            state.visibility[row + tx - 1] === 'unexplored' ||
+            state.visibility[prevRow + tx] === 'unexplored' ||
+            state.visibility[prevRow + tx - 1] === 'unexplored'
+          ) {
+            continue;
+          }
+          const vx = topLeft.x + tx * tileSize;
+          const vy = topLeft.y + ty * tileSize;
+          ctx.moveTo(vx - arm, vy);
+          ctx.lineTo(vx + arm, vy);
+          ctx.moveTo(vx, vy - arm);
+          ctx.lineTo(vx, vy + arm);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else {
+    // Fallback while painted terrain sprites are still decoding (or headless tests)
+    for (let ty = minY; ty <= maxY; ty++) {
+      for (let tx = minX; tx <= maxX; tx++) {
+        const idx = ty * state.mapWidth + tx;
+        const tile = state.tiles[idx];
+        const vis = state.visibility[idx];
+        const px = topLeft.x + tx * tileSize;
+        const py = topLeft.y + ty * tileSize;
 
-      if (vis === 'explored') {
-        // Muted slate + warm sepia memory tint
-        ctx.fillStyle = 'rgba(11, 15, 22, 0.56)';
-        ctx.fillRect(px, py, tileSize + 0.5, tileSize + 0.5);
-        ctx.fillStyle = 'rgba(128, 102, 68, 0.1)';
-        ctx.fillRect(px, py, tileSize + 0.5, tileSize + 0.5);
+        if (vis === 'unexplored') {
+          ctx.fillStyle = '#0a0e14';
+          ctx.fillRect(px, py, tileSize + 0.5, tileSize + 0.5);
+          if (!fogOverlay) {
+            ctx.strokeStyle = 'rgba(226, 217, 198, 0.045)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(px, py, tileSize, tileSize);
+          }
+          continue;
+        }
+
+        const painted = paintedImage(getTerrainSpriteUrl(tile.terrain));
+        const visited = vis === 'explored'
+          ? state.exploredMemory[`${tx},${ty}`]?.ruinVisited
+          : tile.ruinSite?.visited;
+        const sprite = painted ? null : spriteCanvas(terrainSprite(tile, !!visited, phase));
+        if (painted) {
+          ctx.drawImage(painted, px - 0.25, py - 0.25, tileSize + 0.5, tileSize + 0.5);
+        } else if (sprite) {
+          drawCrisp(ctx, sprite, px, py, tileSize, tileSize);
+        } else {
+          ctx.fillStyle = TERRAIN_BASE_COLORS[tile.terrain];
+          ctx.fillRect(px, py, tileSize + 0.5, tileSize + 0.5);
+        }
+
+        if (!fogOverlay && vis === 'explored') {
+          ctx.fillStyle = 'rgba(11, 15, 22, 0.56)';
+          ctx.fillRect(px, py, tileSize + 0.5, tileSize + 0.5);
+          ctx.fillStyle = 'rgba(128, 102, 68, 0.1)';
+          ctx.fillRect(px, py, tileSize + 0.5, tileSize + 0.5);
+        }
       }
     }
   }
 
+  // Feathered Fog-of-War shroud + warm sepia explored memory overlay (used for both blended and fallback)
+  if (fogOverlay) {
+    const fSrcX = minX * FOG_PIXELS_PER_TILE;
+    const fSrcY = minY * FOG_PIXELS_PER_TILE;
+    const fSrcW = (maxX - minX + 1) * FOG_PIXELS_PER_TILE;
+    const fSrcH = (maxY - minY + 1) * FOG_PIXELS_PER_TILE;
+    ctx.drawImage(fogOverlay, fSrcX, fSrcY, fSrcW, fSrcH, dstX, dstY, dstW, dstH);
+
+    // Subtle single-stroked cartographic grid strictly inside deep-unexplored interior
+    // (8-connected check keeps diagonal fog transitions completely organic)
+    const isDeepUnexplored = (tx: number, ty: number): boolean => {
+      if (tx < 0 || ty < 0 || tx >= state.mapWidth || ty >= state.mapHeight) return false;
+      const y0 = Math.max(0, ty - 1);
+      const y1 = Math.min(state.mapHeight - 1, ty + 1);
+      const x0 = Math.max(0, tx - 1);
+      const x1 = Math.min(state.mapWidth - 1, tx + 1);
+      for (let ny = y0; ny <= y1; ny++) {
+        const nRow = ny * state.mapWidth;
+        for (let nx = x0; nx <= x1; nx++) {
+          if (state.visibility[nRow + nx] !== 'unexplored') return false;
+        }
+      }
+      return true;
+    };
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(226, 217, 198, 0.045)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let ty = minY; ty <= maxY; ty++) {
+      for (let tx = minX; tx <= maxX; tx++) {
+        if (!isDeepUnexplored(tx, ty)) continue;
+        const px = topLeft.x + tx * tileSize;
+        const py = topLeft.y + ty * tileSize;
+
+        // Draw each shared interior grid line only once (no double-stroked bright edges)
+        if (tx > 0 && isDeepUnexplored(tx - 1, ty)) {
+          ctx.moveTo(px, py);
+          ctx.lineTo(px, py + tileSize);
+        }
+        if (ty > 0 && isDeepUnexplored(tx, ty - 1)) {
+          ctx.moveTo(px, py);
+          ctx.lineTo(px + tileSize, py);
+        }
+
+        if ((tx + ty) % 4 === 0 && tileSize >= 24) {
+          const cx = px + tileSize * 0.5;
+          const cy = py + tileSize * 0.5;
+          ctx.moveTo(cx - 3, cy);
+          ctx.lineTo(cx + 3, cy);
+          ctx.moveTo(cx, cy - 3);
+          ctx.lineTo(cx, cy + 3);
+        }
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // 2. Continent outer cartographic frame
-  const mapPxW = state.mapWidth * tileSize;
-  const mapPxH = state.mapHeight * tileSize;
   ctx.strokeStyle = 'rgba(212, 154, 53, 0.35)';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(topLeft.x, topLeft.y, mapPxW, mapPxH);

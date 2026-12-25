@@ -32,6 +32,7 @@ export function paintedSpriteUrl(sprite: Sprite): string {
 }
 
 const images = new Map<string, HTMLImageElement>();
+const failedUrls = new Set<string>();
 const listeners = new Set<() => void>();
 let notifyQueued = false;
 
@@ -44,18 +45,43 @@ function notify() {
   });
 }
 
-/** The decoded image for a painted asset, or null while it loads (callers fall back to procedural art). */
-export function paintedImage(url: string): HTMLImageElement | null {
+function ensurePaintedImage(url: string): HTMLImageElement | null {
   if (typeof Image === 'undefined') return null;
   let img = images.get(url);
   if (!img) {
     img = new Image();
     img.decoding = 'async';
-    img.onload = notify;
+    img.onload = () => {
+      failedUrls.delete(url);
+      notify();
+    };
+    img.onerror = () => {
+      failedUrls.add(url);
+      notify();
+    };
     img.src = url;
     images.set(url, img);
   }
+  return img;
+}
+
+/** The decoded image for a painted asset, or null while it loads (callers fall back to procedural art). */
+export function paintedImage(url: string): HTMLImageElement | null {
+  const img = ensurePaintedImage(url);
+  if (!img) return null;
   return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+export type PaintedImageStatus = 'unavailable' | 'loading' | 'loaded' | 'error';
+
+/** Load status for a painted asset, distinguishing in-flight decode from terminal load failure. */
+export function paintedImageStatus(url: string): PaintedImageStatus {
+  const img = ensurePaintedImage(url);
+  if (!img) return 'unavailable';
+  if (img.complete) {
+    return img.naturalWidth > 0 ? 'loaded' : 'error';
+  }
+  return failedUrls.has(url) ? 'error' : 'loading';
 }
 
 export function subscribePaintedSprites(cb: () => void): () => void {

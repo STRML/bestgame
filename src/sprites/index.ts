@@ -3,6 +3,6 @@ export { spriteCanvas, spriteUrl } from './spriteAtlas';
 export { factionColor, leadUnit, memorySprite, settlementSprite, terrainSprite } from './mapSprites';
 export {
   VILLAGE_VALLEY_URL, getBuildingSpriteUrl, getSettlementSpriteUrl, getTerrainSpriteUrl, getUnitSpriteUrl,
-  paintedImage, paintedSpriteUrl, preloadPaintedSprites, settlementKey, subscribePaintedSprites,
-  type SettlementKey,
+  paintedImage, paintedImageStatus, paintedSpriteUrl, preloadPaintedSprites, settlementKey, subscribePaintedSprites,
+  type PaintedImageStatus, type SettlementKey,
 } from './paintedSprites';

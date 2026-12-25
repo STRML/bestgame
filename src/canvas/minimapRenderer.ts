@@ -2,16 +2,17 @@ import { FACTION_PALETTE } from '../engine/constants';
 import { getMarchCurrentPosition } from '../engine/simulation';
 import type { GameState, TerrainType } from '../engine/types';
 import { BASE_TILE_SIZE, type CameraState } from './mapRenderer';
+import { getBlendedTerrainCanvas, getFogOverlayCanvas } from './terrainBlender';
 
 const MINIMAP_TERRAIN_COLORS: Record<TerrainType, string> = {
-  plains: '#2d392d',
-  forest: '#1f3325',
-  clay_basin: '#433126',
-  iron_ridge: '#2d3540',
-  oasis: '#22443e',
-  hills: '#36362f',
-  water: '#12283d',
-  ancient_ruins: '#3a343b',
+  plains: '#6f7c42',
+  forest: '#3d5a30',
+  clay_basin: '#9c7048',
+  iron_ridge: '#78705e',
+  oasis: '#49868c',
+  hills: '#80844a',
+  water: '#467c96',
+  ancient_ruins: '#8c866e',
 };
 
 export function minimapPointToTile(
@@ -46,29 +47,57 @@ export function renderMinimap(
   ctx.fillStyle = '#090d13';
   ctx.fillRect(0, 0, width, height);
 
-  // 1. Terrain & Fog
+  // 1. Terrain & Fog (reuse the blended continent canvas + smooth fog when decoded for visual unity)
+  const blendedTerrain = getBlendedTerrainCanvas(state);
+  const fogOverlay = getFogOverlayCanvas(state);
+
+  if (blendedTerrain) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(blendedTerrain, 0, 0, width, height);
+    if (fogOverlay) {
+      ctx.drawImage(fogOverlay, 0, 0, width, height);
+    }
+  } else {
+    for (let ty = 0; ty < state.mapHeight; ty++) {
+      for (let tx = 0; tx < state.mapWidth; tx++) {
+        const idx = ty * state.mapWidth + tx;
+        const vis = state.visibility[idx];
+        if (vis === 'unexplored') {
+          ctx.fillStyle = '#0b0f16';
+          ctx.fillRect(tx * cellW, ty * cellH, Math.ceil(cellW), Math.ceil(cellH));
+          continue;
+        }
+        const tile = state.tiles[idx];
+        ctx.fillStyle = MINIMAP_TERRAIN_COLORS[tile.terrain];
+        ctx.fillRect(tx * cellW, ty * cellH, Math.ceil(cellW), Math.ceil(cellH));
+
+        if (!fogOverlay && vis === 'explored') {
+          ctx.fillStyle = 'rgba(10, 14, 20, 0.5)';
+          ctx.fillRect(tx * cellW, ty * cellH, Math.ceil(cellW), Math.ceil(cellH));
+        }
+      }
+    }
+    if (fogOverlay) {
+      ctx.drawImage(fogOverlay, 0, 0, width, height);
+    }
+  }
+
+  // Unvisited ruin beacons
   for (let ty = 0; ty < state.mapHeight; ty++) {
     for (let tx = 0; tx < state.mapWidth; tx++) {
       const idx = ty * state.mapWidth + tx;
-      const vis = state.visibility[idx];
-      if (vis === 'unexplored') {
-        ctx.fillStyle = '#0b0f16';
-        ctx.fillRect(tx * cellW, ty * cellH, Math.ceil(cellW), Math.ceil(cellH));
-        continue;
-      }
+      if (state.visibility[idx] === 'unexplored') continue;
       const tile = state.tiles[idx];
-      ctx.fillStyle = MINIMAP_TERRAIN_COLORS[tile.terrain];
-      ctx.fillRect(tx * cellW, ty * cellH, Math.ceil(cellW), Math.ceil(cellH));
-
-      if (vis === 'explored') {
-        ctx.fillStyle = 'rgba(10, 14, 20, 0.5)';
-        ctx.fillRect(tx * cellW, ty * cellH, Math.ceil(cellW), Math.ceil(cellH));
-      }
-
-      // Unvisited ruin dot
       if (tile.terrain === 'ancient_ruins' && tile.ruinSite && !tile.ruinSite.visited) {
+        const rx = tx * cellW + cellW * 0.2;
+        const ry = ty * cellH + cellH * 0.2;
+        const rw = Math.max(2.5, cellW * 0.6);
+        const rh = Math.max(2.5, cellH * 0.6);
+        ctx.fillStyle = '#090d13';
+        ctx.fillRect(rx - 0.75, ry - 0.75, rw + 1.5, rh + 1.5);
         ctx.fillStyle = '#5eead4';
-        ctx.fillRect(tx * cellW + cellW * 0.25, ty * cellH + cellH * 0.25, Math.max(2, cellW * 0.5), Math.max(2, cellH * 0.5));
+        ctx.fillRect(rx, ry, rw, rh);
       }
     }
   }
@@ -92,10 +121,16 @@ export function renderMinimap(
       }
 
       if (ownerId) {
+        const vx = tx * cellW;
+        const vy = ty * cellH;
+        const vw = Math.max(3.5, cellW);
+        const vh = Math.max(3.5, cellH);
+        ctx.globalAlpha = vis === 'visible' ? 1 : 0.65;
+        ctx.fillStyle = '#090d13';
+        ctx.fillRect(vx - 0.75, vy - 0.75, vw + 1.5, vh + 1.5);
         ctx.fillStyle =
           state.factions[ownerId]?.color ?? FACTION_PALETTE[ownerId]?.color ?? '#d49a35';
-        ctx.globalAlpha = vis === 'visible' ? 1 : 0.6;
-        ctx.fillRect(tx * cellW, ty * cellH, Math.max(3, cellW), Math.max(3, cellH));
+        ctx.fillRect(vx, vy, vw, vh);
         ctx.globalAlpha = 1;
       }
     }
