@@ -1,28 +1,68 @@
 import { SpriteImage } from '../sprites';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BUILDING_IDS,
   BUILDINGS,
   RELICS,
   UNIT_IDS,
   UNITS,
+  createSampleSiegeReport,
+  type BattleReplayContext,
   type BattleReport,
   type EspionageReport,
+  type GameState,
   type ReportItem,
   type RuinReport,
   type UnitId,
 } from '../engine';
 import { useGameStore } from '../state/useGameStore';
-import { ReportsIcon, RuinIcon, ScoutEyeIcon, SwordIcon } from './Icons';
+import { BattleReplayPlayer, BattleReplayTheater } from './BattleReplayPlayer';
+import { PlayIcon, ReportsIcon, RuinIcon, ScoutEyeIcon, SwordIcon } from './Icons';
 
 type ReportFilter = 'all' | 'battle' | 'espionage' | 'ruin' | 'info';
+
+function buildReplayContext(
+  gameState: GameState,
+  report: BattleReport
+): BattleReplayContext {
+  const tile =
+    gameState.tiles[report.targetY * gameState.mapWidth + report.targetX];
+  const attacker = gameState.factions[report.attackerFactionId];
+  const defender = gameState.factions[report.defenderFactionId];
+  const village = gameState.villages[report.targetVillageId];
+  return {
+    terrain: tile?.terrain,
+    attackerName: attacker?.name ?? report.attackerFactionId,
+    defenderName: defender?.name ?? report.defenderFactionId,
+    attackerColor: attacker?.color ?? '#d49a35',
+    defenderColor: defender?.color ?? '#8ea3b8',
+    villageHqLevel: village?.buildings.headquarters,
+  };
+}
+
+function WatchSampleButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#d49a35] bg-[rgba(212,154,53,0.16)] px-2.5 py-1.5 text-xs font-semibold text-[#f3d9a4] shadow-[0_0_12px_rgba(212,154,53,0.2)] hover:bg-[rgba(212,154,53,0.28)] transition"
+    >
+      <PlayIcon size={11} />
+      Watch Sample Siege
+    </button>
+  );
+}
 
 function BattleReportDetail({
   report,
   factionName,
+  replayContext,
+  stillMode,
 }: {
   report: BattleReport;
   factionName: (id: string) => string;
+  replayContext: BattleReplayContext;
+  stillMode: boolean;
 }) {
   const involvedUnits = UNIT_IDS.filter(
     (u) =>
@@ -56,6 +96,13 @@ function BattleReportDetail({
       </div>
 
       <p className="text-xs text-[#ece5d6] leading-relaxed">{report.summary}</p>
+
+      <BattleReplayPlayer
+        report={report}
+        context={replayContext}
+        autoPlay
+        stillMode={stillMode}
+      />
 
       {/* Siege, Loot, Loyalty Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono tabular-nums text-xs">
@@ -313,12 +360,43 @@ function RuinReportDetail({ report }: { report: RuinReport }) {
 }
 
 export function ReportsView() {
-  const { gameState, executeCommand, setSelectedTile, setActiveView } =
-    useGameStore();
+  const {
+    gameState,
+    executeCommand,
+    setSelectedTile,
+    setActiveView,
+    preferences,
+    focusedReportId,
+    clearFocusedReport,
+  } = useGameStore();
 
   const [filter, setFilter] = useState<ReportFilter>('all');
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'reports' | 'chronicle'>('reports');
+  const [sampleOpen, setSampleOpen] = useState<boolean>(false);
+  const sample = useMemo(
+    () => (sampleOpen ? createSampleSiegeReport() : null),
+    [sampleOpen]
+  );
+  const detailRef = useRef<HTMLDivElement | null>(null);
+
+  // Jump to a battle report requested from a toast's Watch button.
+  useEffect(() => {
+    if (!focusedReportId) return;
+    const rep = gameState.reports.find((r) => r.id === focusedReportId);
+    setActiveTab('reports');
+    setFilter('all');
+    if (rep) {
+      setSelectedReportId(rep.id);
+      if (!rep.read) {
+        executeCommand({ type: 'MARK_REPORT_READ', reportId: rep.id });
+      }
+      window.requestAnimationFrame(() => {
+        detailRef.current?.scrollIntoView({ block: 'start' });
+      });
+    }
+    clearFocusedReport();
+  }, [focusedReportId, gameState.reports, executeCommand, clearFocusedReport]);
 
   const orderedReports = useMemo(() => {
     const list = [...gameState.reports].reverse();
@@ -340,6 +418,11 @@ export function ReportsView() {
 
   const factionName = (id: string) =>
     gameState.factions[id]?.name ?? id;
+
+  const replayContext =
+    activeReport?.kind === 'battle'
+      ? buildReplayContext(gameState, activeReport)
+      : null;
 
   const handleSelectReport = (rep: ReportItem) => {
     setSelectedReportId(rep.id);
@@ -373,7 +456,8 @@ export function ReportsView() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <WatchSampleButton onClick={() => setSampleOpen(true)} />
             <div className="inline-flex rounded-[6px] border border-[rgba(226,217,198,0.16)] bg-[#1a2230] p-0.5 text-xs">
               <button
                 type="button"
@@ -477,9 +561,16 @@ export function ReportsView() {
             </div>
 
             {orderedReports.length === 0 ? (
-              <div className="rounded-[8px] border border-[rgba(226,217,198,0.16)] bg-[#131923] p-8 text-center text-xs text-[#9fa6b2]">
-                No reports match this filter yet. Dispatch Scouts, Expeditions, or
-                Armies from the Continent Map to generate reports.
+              <div className="rounded-[8px] border border-[rgba(226,217,198,0.16)] bg-[#131923] p-8 text-center text-xs text-[#9fa6b2] space-y-3">
+                <p>
+                  No reports match this filter yet. Dispatch Scouts, Expeditions, or
+                  Armies from the Continent Map to generate reports.
+                </p>
+                <p>
+                  Curious how battles play out? Watch a full siege unfold in the
+                  auto-battler theater.
+                </p>
+                <WatchSampleButton onClick={() => setSampleOpen(true)} />
               </div>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
@@ -540,12 +631,17 @@ export function ReportsView() {
                 </div>
 
                 {/* Report Detail Pane */}
-                <div className="lg:col-span-7 rounded-[8px] border border-[rgba(226,217,198,0.16)] bg-[#131923] p-4">
+                <div
+                  ref={detailRef}
+                  className="lg:col-span-7 min-w-0 scroll-mt-3 rounded-[8px] border border-[rgba(226,217,198,0.16)] bg-[#131923] p-3 sm:p-4"
+                >
                   {activeReport ? (
-                    activeReport.kind === 'battle' ? (
+                    activeReport.kind === 'battle' && replayContext ? (
                       <BattleReportDetail
                         report={activeReport}
                         factionName={factionName}
+                        replayContext={replayContext}
+                        stillMode={preferences.stillMode}
                       />
                     ) : activeReport.kind === 'espionage' ? (
                       <EspionageReportDetail report={activeReport} />
@@ -572,6 +668,14 @@ export function ReportsView() {
           </div>
         )}
       </div>
+      {sample && (
+        <BattleReplayTheater
+          report={sample.report}
+          context={sample.context}
+          stillMode={preferences.stillMode}
+          onClose={() => setSampleOpen(false)}
+        />
+      )}
     </div>
   );
 }

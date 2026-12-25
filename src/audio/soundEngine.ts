@@ -6,7 +6,10 @@ export type SoundCue =
   | 'battle'
   | 'discovery'
   | 'conquest'
-  | 'error';
+  | 'error'
+  | 'ram_hit'
+  | 'catapult_boom'
+  | 'sword_clash';
 
 type AudioContextCtor = typeof AudioContext;
 
@@ -135,6 +138,15 @@ class ProceduralSoundEngine {
           break;
         case 'error':
           this.playError(ctx, now);
+          break;
+        case 'ram_hit':
+          this.playRamHit(ctx, now);
+          break;
+        case 'catapult_boom':
+          this.playCatapultBoom(ctx, now);
+          break;
+        case 'sword_clash':
+          this.playSwordClash(ctx, now);
           break;
       }
     } catch {
@@ -425,6 +437,104 @@ class ProceduralSoundEngine {
       osc.start(t + n.start);
       osc.stop(t + n.start + n.dur + 0.02);
     }
+  }
+
+  /** Deep timber thud with a splintering crack: a battering ram striking the gate. */
+  private playRamHit(ctx: AudioContext, t: number): void {
+    if (!this.masterGain) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(118, t);
+    osc.frequency.exponentialRampToValueAtTime(42, t + 0.28);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.32, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.36);
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(ctx, 0.22);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(420, t);
+    filter.frequency.exponentialRampToValueAtTime(160, t + 0.2);
+    filter.Q.setValueAtTime(0.9, t);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.2, t);
+    nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(this.masterGain);
+    noise.start(t);
+  }
+
+  /** Low boom with a rumbling noise tail: a catapult boulder landing. */
+  private playCatapultBoom(ctx: AudioContext, t: number): void {
+    if (!this.masterGain) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(92, t);
+    osc.frequency.exponentialRampToValueAtTime(30, t + 0.55);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.3, t + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.62);
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(ctx, 0.7);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1600, t);
+    filter.frequency.exponentialRampToValueAtTime(140, t + 0.65);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.0001, t);
+    nGain.gain.linearRampToValueAtTime(0.22, t + 0.015);
+    nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.68);
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(this.masterGain);
+    noise.start(t);
+  }
+
+  /** Short bright steel ring with a scrape: blades meeting in melee. */
+  private playSwordClash(ctx: AudioContext, t: number): void {
+    if (!this.masterGain) return;
+    const partials = [2093, 3136, 4186];
+    partials.forEach((f, idx) => {
+      if (!this.masterGain) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.94, t + 0.16);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.045 / (idx + 1), t + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18 - idx * 0.03);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.2);
+    });
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(ctx, 0.08);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(2600, t);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.08, t);
+    nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(this.masterGain);
+    noise.start(t);
   }
 
   private playError(ctx: AudioContext, t: number): void {

@@ -39,6 +39,8 @@ export interface ToastItem {
   kind: ToastKind;
   message: string;
   tick: number;
+  /** Battle report this toast announces, enabling quick replay. */
+  reportId?: string;
 }
 
 export interface GameStoreContextValue {
@@ -73,8 +75,16 @@ export interface GameStoreContextValue {
   exportJson: () => string;
   importJson: (raw: string) => { ok: boolean; error?: string };
   updatePreferences: (patch: Partial<UserPreferences>) => void;
-  pushToast: (kind: ToastKind, message: string, tick?: number) => void;
+  pushToast: (
+    kind: ToastKind,
+    message: string,
+    tick?: number,
+    reportId?: string
+  ) => void;
   dismissToast: (id: string) => void;
+  focusedReportId: string | null;
+  openBattleReplay: (reportId: string) => void;
+  clearFocusedReport: () => void;
   clearLocalData: () => void;
   restoreAutosave: () => boolean;
   quickSave: () => void;
@@ -195,6 +205,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   });
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [focusedReportId, setFocusedReportId] = useState<string | null>(null);
   const [preferences, setPreferences] = useState<UserPreferences>(
     loadInitialPreferences
   );
@@ -220,7 +231,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const pushToast = useCallback(
-    (kind: ToastKind, message: string, tick?: number) => {
+    (kind: ToastKind, message: string, tick?: number, reportId?: string) => {
       const id = `toast_${toastSeqRef.current++}`;
       const cleanMessage = message.replace(/[\u2014\u2013]/g, '-');
       const item: ToastItem = {
@@ -228,12 +239,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         kind,
         message: cleanMessage,
         tick: tick ?? stateRef.current.tick,
+        ...(reportId ? { reportId } : null),
       };
       setToasts((prev) => [item, ...prev].slice(0, 5));
       if (typeof window !== 'undefined') {
         window.setTimeout(() => {
           setToasts((prev) => prev.filter((t) => t.id !== id));
-        }, 4200);
+        }, reportId ? 7000 : 4200);
       }
     },
     []
@@ -294,6 +306,22 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const handleEvents = useCallback(
     (events: GameEvent[]) => {
       if (events.length === 0) return;
+      const battleReportIdFor = (ev: GameEvent): string | undefined => {
+        const reports = stateRef.current.reports;
+        for (let i = reports.length - 1; i >= 0; i--) {
+          const r = reports[i];
+          if (r.tick < ev.tick) break;
+          if (
+            r.kind === 'battle' &&
+            r.tick === ev.tick &&
+            (ev.x === undefined || r.targetX === ev.x) &&
+            (ev.y === undefined || r.targetY === ev.y)
+          ) {
+            return r.id;
+          }
+        }
+        return undefined;
+      };
       for (const ev of events) {
         switch (ev.type) {
           case 'build_complete':
@@ -312,7 +340,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
             break;
           case 'battle':
             soundEngine.play('battle');
-            pushToast('warning', ev.message, ev.tick);
+            pushToast('warning', ev.message, ev.tick, battleReportIdFor(ev));
             setAnnouncement(ev.message);
             break;
           case 'espionage':
@@ -324,8 +352,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
             pushToast('success', ev.message, ev.tick);
             setAnnouncement(ev.message);
             break;
-          case 'settled':
           case 'conquered':
+            soundEngine.play('conquest');
+            pushToast('success', ev.message, ev.tick, battleReportIdFor(ev));
+            setAnnouncement(ev.message);
+            break;
+          case 'settled':
           case 'victory':
             soundEngine.play('conquest');
             pushToast('success', ev.message, ev.tick);
@@ -398,6 +430,17 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const setActiveView = useCallback((view: ActiveView) => {
     setActiveViewState(view);
     soundEngine.play('click');
+  }, []);
+
+  const openBattleReplay = useCallback((reportId: string) => {
+    setFocusedReportId(reportId);
+    setActiveModal(null);
+    setActiveViewState('reports');
+    soundEngine.play('click');
+  }, []);
+
+  const clearFocusedReport = useCallback(() => {
+    setFocusedReportId(null);
   }, []);
 
   const setSpeed = useCallback((nextSpeed: GameSpeed) => {
@@ -781,6 +824,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       updatePreferences,
       pushToast,
       dismissToast,
+      focusedReportId,
+      openBattleReplay,
+      clearFocusedReport,
       clearLocalData,
       restoreAutosave,
       quickSave,
@@ -818,6 +864,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       updatePreferences,
       pushToast,
       dismissToast,
+      focusedReportId,
+      openBattleReplay,
+      clearFocusedReport,
       clearLocalData,
       restoreAutosave,
       quickSave,

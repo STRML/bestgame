@@ -6,3 +6,4 @@ export * from './combat';
 export * from './ai';
 export * from './simulation';
 export * from './storage';
+export * from './battleReplay';

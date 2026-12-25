@@ -80,6 +80,56 @@ async function assertNoHorizontalOverflow(page, contextLabel) {
   );
 }
 
+const REPLAY_CANVAS = 'canvas[aria-label="Auto-Battler Battle Replay Canvas"]';
+const THEATER_DIALOG = 'div[role="dialog"][aria-label="Battle Replay Theater"]';
+const SCREENSHOT_DIR = process.env.REPLAY_SCREENSHOT_DIR || '';
+
+async function replayCanvasStats(scope) {
+  return scope.locator(REPLAY_CANVAS).first().evaluate((canvas) => {
+    const rect = canvas.getBoundingClientRect();
+    const ctx = canvas.getContext('2d');
+    if (!ctx || canvas.width === 0 || canvas.height === 0) {
+      return { width: rect.width, height: rect.height, distinctColors: 0 };
+    }
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    const distinct = new Set();
+    const stride = 4 * 97;
+    for (let i = 0; i < data.length && distinct.size < 64; i += stride) {
+      distinct.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+    }
+    return { width: rect.width, height: rect.height, distinctColors: distinct.size };
+  });
+}
+
+async function readReplayTime(player) {
+  const value = await player.locator('input[aria-label="Battle replay timeline"]').inputValue();
+  return Number(value);
+}
+
+async function setReplayTimeline(player, seconds) {
+  await player
+    .locator('input[aria-label="Battle replay timeline"]')
+    .evaluate((el, v) => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      setter.call(el, String(v));
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, seconds);
+}
+
+async function dismissToasts(page) {
+  for (let i = 0; i < 8; i++) {
+    const btn = page.locator('button[aria-label="Dismiss notification"]').first();
+    if ((await btn.count()) === 0) break;
+    await btn.click().catch(() => {});
+  }
+}
+
+async function maybeScreenshot(target, name) {
+  if (!SCREENSHOT_DIR) return;
+  fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+  await target.screenshot({ path: path.join(SCREENSHOT_DIR, name) });
+}
+
 async function main() {
   assertBuildArtifacts();
 
@@ -366,6 +416,102 @@ async function main() {
     await page.locator('table img[data-sprite="unit"]').first().waitFor();
     await assertNoEmDashes(page, 'Reports View (Espionage & Battle)');
 
+    // 3c. Auto-Battler Replay inside the Combat report: non-blank canvas, controls, theater
+    await dismissToasts(page);
+    const player = page.locator('section[aria-label="Auto-Battler Battle Replay"]').first();
+    await player.locator(REPLAY_CANVAS).waitFor({ state: 'visible' });
+    await page.waitForTimeout(500);
+    const inlineStats = await replayCanvasStats(player);
+    assert.ok(
+      inlineStats.width > 200 && inlineStats.distinctColors > 4,
+      `Battle replay canvas looks blank: ${JSON.stringify(inlineStats)}`
+    );
+    assert.ok(
+      Math.abs(inlineStats.width / inlineStats.height - 16 / 9) < 0.05,
+      `Battle replay canvas should be 16:9: ${JSON.stringify(inlineStats)}`
+    );
+    assert.ok((await readReplayTime(player)) > 0, 'Inline replay should autoplay');
+
+    // 4x to the end, then Replay restarts from 0
+    const speed4 = player.getByRole('button', { name: '4x', exact: true });
+    await speed4.click();
+    assert.equal(await speed4.getAttribute('aria-pressed'), 'true');
+    await player.getByRole('button', { name: 'Replay Battle', exact: true }).waitFor({ timeout: 20000 });
+    const replayMax = Number(
+      await player.locator('input[aria-label="Battle replay timeline"]').getAttribute('max')
+    );
+    assert.ok(replayMax > 5, `Replay duration too short: ${replayMax}`);
+    assert.ok(Math.abs((await readReplayTime(player)) - replayMax) < 0.05, 'Replay should pause at the end');
+    await player.getByRole('button', { name: 'Replay', exact: true }).click();
+    await page.waitForTimeout(250);
+    const replayT = await readReplayTime(player);
+    assert.ok(replayT > 0 && replayT < replayMax, `Replay did not restart: t=${replayT}`);
+
+    // 2x speed, then scrub to the midpoint and to the start
+    const speed2 = player.getByRole('button', { name: '2x', exact: true });
+    await speed2.click();
+    assert.equal(await speed2.getAttribute('aria-pressed'), 'true');
+    assert.equal(await speed4.getAttribute('aria-pressed'), 'false');
+    await setReplayTimeline(player, replayMax / 2);
+    await page.waitForTimeout(150);
+    const scrubbedT = await readReplayTime(player);
+    assert.ok(Math.abs(scrubbedT - replayMax / 2) < 0.05, `Scrub failed: t=${scrubbedT}`);
+    assert.equal(
+      await player.getByRole('button', { name: 'Play replay', exact: true }).count(),
+      1,
+      'Scrubbing should pause playback'
+    );
+    assert.ok((await replayCanvasStats(player)).distinctColors > 4, 'Canvas blank after scrub');
+    await player.locator('input[aria-label="Battle replay timeline"]').press('Home');
+    assert.equal(await readReplayTime(player), 0);
+
+    // Phase pills jump the timeline
+    const phasePills = player.locator('[aria-label="Battle phases"] button');
+    const phaseCount = await phasePills.count();
+    assert.ok(phaseCount >= 3, `Expected at least 3 replay phases, got ${phaseCount}`);
+    await phasePills.last().click();
+    assert.equal(await phasePills.last().getAttribute('aria-current'), 'step');
+    assert.ok((await readReplayTime(player)) > 0);
+    await assertNoEmDashes(page, 'Battle Replay Controls');
+
+    // Expand into theater and close with Escape
+    await player.getByRole('button', { name: 'Expand to theater mode' }).click();
+    const theater = page.locator(THEATER_DIALOG);
+    await theater.waitFor({ state: 'visible' });
+    assert.equal(await theater.getAttribute('aria-modal'), 'true');
+    await page.keyboard.press('Escape');
+    await theater.waitFor({ state: 'detached' });
+
+    // Sample Siege theater runs with zero game state mutation
+    const reportsBefore = await page
+      .locator('button', { hasText: /^Reports \(\d+\)$/ })
+      .first()
+      .innerText();
+    await page.getByRole('button', { name: 'Watch Sample Siege' }).first().click();
+    await theater.waitFor({ state: 'visible' });
+    await page.waitForTimeout(1500);
+    const theaterStats = await replayCanvasStats(theater);
+    assert.ok(
+      theaterStats.width > inlineStats.width && theaterStats.distinctColors > 4,
+      `Theater canvas should be larger and non-blank: ${JSON.stringify(theaterStats)}`
+    );
+    const samplePhases = await theater.locator('[aria-label="Battle phases"] button').allInnerTexts();
+    assert.equal(samplePhases.length, 5, `Sample Siege should show 5 phases: ${samplePhases.join(', ')}`);
+    await setReplayTimeline(theater, Number(
+      await theater.locator('input[aria-label="Battle replay timeline"]').getAttribute('max')
+    ) * 0.55);
+    await page.waitForTimeout(150);
+    await maybeScreenshot(page, 'replay-theater-desktop.png');
+    await assertNoEmDashes(page, 'Sample Siege Theater');
+    await assertNoHorizontalOverflow(page, 'Sample Siege Theater');
+    await page.keyboard.press('Escape');
+    await theater.waitFor({ state: 'detached' });
+    assert.equal(
+      await page.locator('button', { hasText: /^Reports \(\d+\)$/ }).first().innerText(),
+      reportsBefore,
+      'Sample Siege must not add reports'
+    );
+
     // 4. eXpand Progression (Settle (12, 11) via Coordinate Jump -> Verify 2 villages)
     await page.keyboard.press('m');
     await page.locator('button', { hasText: /^Points \(/ }).click();
@@ -449,6 +595,23 @@ async function main() {
       await assertNoEmDashes(page, `Mobile 390x844 view=${viewKey}`);
     }
 
+    // Mobile battle replay: inline Combat report and Sample Siege theater fit 390px
+    await page.keyboard.press('r');
+    await page.getByRole('button', { name: 'Combat', exact: true }).click();
+    const mobilePlayer = page.locator('section[aria-label="Auto-Battler Battle Replay"]').first();
+    await mobilePlayer.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
+    const mobileStats = await replayCanvasStats(mobilePlayer);
+    assert.ok(mobileStats.distinctColors > 4, `Mobile replay canvas blank: ${JSON.stringify(mobileStats)}`);
+    await assertNoHorizontalOverflow(page, 'Mobile 390x844 Battle Replay');
+    await maybeScreenshot(page, 'replay-inline-mobile.png');
+    await page.getByRole('button', { name: 'Watch Sample Siege' }).first().click();
+    await page.locator(THEATER_DIALOG).waitFor({ state: 'visible' });
+    await page.waitForTimeout(300);
+    await assertNoHorizontalOverflow(page, 'Mobile 390x844 Sample Siege Theater');
+    await page.keyboard.press('Escape');
+    await page.locator(THEATER_DIALOG).waitFor({ state: 'detached' });
+
     // Also test mobile Inspector slide-over drawer opens cleanly without overflow and closes via Escape
     await page.keyboard.press('m');
     await page.waitForTimeout(80);
@@ -477,7 +640,7 @@ async function main() {
     );
 
     console.log(
-      `PASS: CROWN & PALISADE E2E verified at ${baseUrl} (0 console/page/network errors, 2 villages settled, ruin explored, export & reload persistence verified, 1280x800 & 390x844 clean).`
+      `PASS: CROWN & PALISADE E2E verified at ${baseUrl} (0 console/page/network errors, 2 villages settled, ruin explored, battle replay + theater verified, export & reload persistence verified, 1280x800 & 390x844 clean).`
     );
   } catch (err) {
     console.error('Preview server output:\n' + previewLogs.join(''));

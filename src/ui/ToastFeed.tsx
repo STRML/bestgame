@@ -1,5 +1,5 @@
 import { useGameStore, type ToastKind } from '../state/useGameStore';
-import { CloseIcon } from './Icons';
+import { CloseIcon, PlayIcon } from './Icons';
 
 const KIND_STYLES: Record<ToastKind, string> = {
   info: 'border-[rgba(75,143,226,0.45)] bg-[#131923]/95 text-[#ece5d6]',
@@ -16,7 +16,7 @@ const DOT_COLORS: Record<ToastKind, string> = {
 };
 
 export function ToastFeed() {
-  const { toasts, dismissToast } = useGameStore();
+  const { toasts, dismissToast, openBattleReplay } = useGameStore();
   const visibleToasts = toasts.slice(0, 3);
 
   if (visibleToasts.length === 0) return null;
@@ -40,6 +40,20 @@ export function ToastFeed() {
             </span>
             <span>{toast.message}</span>
           </div>
+          {toast.reportId && (
+            <button
+              type="button"
+              onClick={() => {
+                openBattleReplay(toast.reportId!);
+                dismissToast(toast.id);
+              }}
+              aria-label="Watch battle replay"
+              className="shrink-0 inline-flex items-center gap-1 rounded-[4px] border border-[#f0c46a] bg-[#d49a35] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#0c1016] shadow-[0_0_8px_rgba(212,154,53,0.45)] hover:bg-[#e6ad48] transition"
+            >
+              <PlayIcon size={9} />
+              Watch
+            </button>
+          )}
           <button
             type="button"
             onClick={() => dismissToast(toast.id)}
