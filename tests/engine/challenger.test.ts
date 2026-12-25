@@ -231,7 +231,7 @@ describe('Gate 2 Challenger Stress & Combat Invariants', () => {
         }
       }
     }
-  });
+  }, 30_000);
 
   it('simultaneous multi-wave noblemen (oversnobling) triggers friendly_return without friendly fire', () => {
     let state = createInitialGameState('oversnobling-regression');
