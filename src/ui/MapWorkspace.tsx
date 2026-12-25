@@ -16,6 +16,7 @@ import {
   type CameraState,
 } from '../canvas/mapRenderer';
 import { minimapPointToTile, renderMinimap } from '../canvas/minimapRenderer';
+import { preloadPaintedSprites, subscribePaintedSprites } from '../sprites';
 import { useGameStore } from '../state/useGameStore';
 import {
   ChevronLeftIcon,
@@ -114,6 +115,12 @@ export function MapWorkspace({ onOpenMobileInspector }: MapWorkspaceProps) {
   }, []);
 
   // Main Canvas + Minimap render loop
+  const [paintedEpoch, setPaintedEpoch] = useState(0);
+  useEffect(() => {
+    preloadPaintedSprites();
+    return subscribePaintedSprites(() => setPaintedEpoch(n => n + 1));
+  }, []);
+
   useEffect(() => {
     let rafId = 0;
     const drawFrame = (nowMs: number) => {
@@ -171,6 +178,7 @@ export function MapWorkspace({ onOpenMobileInspector }: MapWorkspaceProps) {
     hoveredTile,
     preferences.showVisionOverlay,
     preferences.stillMode,
+    paintedEpoch,
   ]);
 
   const focusTile = useCallback(

@@ -1,15 +1,14 @@
+import { getVisionRadius } from '../engine/constants';
 import {
-  FACTION_PALETTE,
-  getVisionRadius,
-} from '../engine/constants';
+  factionColor, getSettlementSpriteUrl, getTerrainSpriteUrl, getUnitSpriteUrl, leadUnit, memorySprite,
+  paintedImage, settlementKey, settlementSprite, spriteCanvas, terrainSprite,
+} from '../sprites';
 import { getMarchCurrentPosition } from '../engine/simulation';
 import type {
   ArmyMarch,
-  FactionId,
   GameState,
   TerrainType,
   Tile,
-  Village,
 } from '../engine/types';
 
 export const BASE_TILE_SIZE = 46;
@@ -147,12 +146,6 @@ export function tileToScreen(
   return { x, y, size };
 }
 
-function tileHash(x: number, y: number): number {
-  let h = (x * 374761393 + y * 668265263) >>> 0;
-  h = ((h ^ (h >> 13)) * 1274126177) >>> 0;
-  return (h ^ (h >> 16)) >>> 0;
-}
-
 const TERRAIN_BASE_COLORS: Record<TerrainType, string> = {
   plains: '#273127',
   forest: '#1b2b20',
@@ -164,354 +157,255 @@ const TERRAIN_BASE_COLORS: Record<TerrainType, string> = {
   ancient_ruins: '#2a282c',
 };
 
-function getFactionColor(state: GameState, factionId: FactionId): string {
-  return state.factions[factionId]?.color ?? FACTION_PALETTE[factionId]?.color ?? '#d49a35';
+function tileHash(x: number, y: number) {
+  const h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263);
+  return (h ^ (h >>> 13)) >>> 0;
 }
 
-function drawTerrainTile(
+/** Procedural pixel art stays crisp when it stands in for a painted asset that has not decoded. */
+function drawCrisp(ctx: CanvasRenderingContext2D, img: CanvasImageSource, x: number, y: number, w: number, h: number) {
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, x, y, w, h);
+  ctx.imageSmoothingEnabled = true;
+}
+
+function drawPaintedTerrain(
   ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
   tile: Tile,
   px: number,
   py: number,
   size: number,
   timeSec: number,
   stillMode: boolean
-): void {
+) {
   const h = tileHash(tile.x, tile.y);
-  ctx.fillStyle = TERRAIN_BASE_COLORS[tile.terrain];
+  ctx.save();
+  if (h & 1) {
+    ctx.translate(px + size, py);
+    ctx.scale(-1, 1);
+    ctx.drawImage(img, -0.25, -0.25, size + 0.5, size + 0.5);
+  } else {
+    ctx.drawImage(img, px - 0.25, py - 0.25, size + 0.5, size + 0.5);
+  }
+  ctx.restore();
+
+  // Deterministic micro-variation so repeated tiles do not read as a stamp.
+  const shade = (((h >>> 3) % 7) - 3) * 0.014;
+  ctx.fillStyle = shade > 0 ? `rgba(255, 238, 200, ${shade})` : `rgba(8, 12, 18, ${-shade})`;
   ctx.fillRect(px, py, size + 0.5, size + 0.5);
 
-  // Subtle ambient tile shading variation
-  const shadeAlpha = ((h % 12) - 6) * 0.005;
-  if (shadeAlpha !== 0) {
-    ctx.fillStyle =
-      shadeAlpha > 0
-        ? `rgba(255, 245, 220, ${shadeAlpha})`
-        : `rgba(0, 0, 0, ${Math.abs(shadeAlpha)})`;
-    ctx.fillRect(px, py, size, size);
-  }
-
-  if (size < 16) return;
-
-  const s = size / BASE_TILE_SIZE;
-
-  switch (tile.terrain) {
-    case 'plains': {
-      ctx.strokeStyle = 'rgba(148, 178, 122, 0.14)';
-      ctx.lineWidth = Math.max(1, s);
-      const gx = px + (0.25 + ((h % 5) * 0.08)) * size;
-      const gy = py + (0.35 + (((h >> 4) % 5) * 0.08)) * size;
-      ctx.beginPath();
-      ctx.moveTo(gx, gy);
-      ctx.lineTo(gx + 5 * s, gy - 2 * s);
-      ctx.moveTo(gx + 8 * s, gy + 6 * s);
-      ctx.lineTo(gx + 13 * s, gy + 4 * s);
-      ctx.stroke();
-      break;
-    }
-
-    case 'forest': {
-      const trees = [
-        { ox: 0.28, oy: 0.34, r: 0.18 },
-        { ox: 0.68, oy: 0.32, r: 0.16 },
-        { ox: 0.48, oy: 0.66, r: 0.2 },
-      ];
-      for (let i = 0; i < trees.length; i++) {
-        const tr = trees[i];
-        const jx = (((h >> (i * 3)) % 5) - 2) * 0.02;
-        const jy = (((h >> (i * 3 + 2)) % 5) - 2) * 0.02;
-        const cx = px + (tr.ox + jx) * size;
-        const cy = py + (tr.oy + jy) * size;
-        const rad = tr.r * size;
-        ctx.fillStyle = '#132016';
-        ctx.beginPath();
-        ctx.arc(cx + 1.5 * s, cy + 2 * s, rad, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = i === 1 ? '#294630' : '#223b28';
-        ctx.beginPath();
-        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      break;
-    }
-
-    case 'clay_basin': {
-      ctx.strokeStyle = 'rgba(208, 134, 84, 0.35)';
-      ctx.lineWidth = Math.max(1, 1.4 * s);
-      ctx.beginPath();
-      ctx.ellipse(
-        px + size * 0.5,
-        py + size * 0.54,
-        size * 0.28,
-        size * 0.16,
-        -0.2,
-        0,
-        Math.PI * 2
-      );
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(182, 106, 62, 0.22)';
-      ctx.fill();
-      break;
-    }
-
-    case 'iron_ridge': {
-      ctx.strokeStyle = 'rgba(164, 184, 208, 0.35)';
-      ctx.lineWidth = Math.max(1, 1.2 * s);
-      ctx.beginPath();
-      ctx.moveTo(px + size * 0.2, py + size * 0.72);
-      ctx.lineTo(px + size * 0.42, py + size * 0.28);
-      ctx.lineTo(px + size * 0.6, py + size * 0.56);
-      ctx.lineTo(px + size * 0.78, py + size * 0.32);
-      ctx.lineTo(px + size * 0.86, py + size * 0.72);
-      ctx.stroke();
-      // Metallic vein glint
-      ctx.strokeStyle = 'rgba(216, 228, 244, 0.28)';
-      ctx.beginPath();
-      ctx.moveTo(px + size * 0.36, py + size * 0.52);
-      ctx.lineTo(px + size * 0.48, py + size * 0.4);
-      ctx.stroke();
-      break;
-    }
-
-    case 'oasis': {
-      const shimmer = stillMode ? 0 : Math.sin(timeSec * 2.2 + tile.x) * 0.08;
-      ctx.fillStyle = `rgba(52, 184, 168, ${0.38 + shimmer})`;
-      ctx.beginPath();
-      ctx.ellipse(
-        px + size * 0.5,
-        py + size * 0.52,
-        size * 0.26,
-        size * 0.17,
-        0.15,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(130, 232, 214, 0.45)';
-      ctx.lineWidth = Math.max(1, s);
-      ctx.stroke();
-      // Palm frond dot
-      ctx.fillStyle = '#3c8553';
-      ctx.beginPath();
-      ctx.arc(px + size * 0.28, py + size * 0.36, size * 0.08, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-
-    case 'hills': {
-      ctx.strokeStyle = 'rgba(202, 192, 166, 0.22)';
-      ctx.lineWidth = Math.max(1, 1.2 * s);
-      ctx.beginPath();
-      ctx.arc(px + size * 0.48, py + size * 0.72, size * 0.3, Math.PI * 1.1, Math.PI * 1.9);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(px + size * 0.52, py + size * 0.58, size * 0.18, Math.PI * 1.15, Math.PI * 1.85);
-      ctx.stroke();
-      break;
-    }
-
-    case 'water': {
-      const wavePhase = stillMode ? 0 : Math.sin(timeSec * 1.6 + tile.x * 0.7 + tile.y * 0.4) * 1.5 * s;
-      ctx.strokeStyle = 'rgba(104, 168, 224, 0.24)';
-      ctx.lineWidth = Math.max(1, 1.1 * s);
-      ctx.beginPath();
-      ctx.moveTo(px + size * 0.18, py + size * 0.38 + wavePhase);
-      ctx.quadraticCurveTo(
-        px + size * 0.38,
-        py + size * 0.3 + wavePhase,
-        px + size * 0.54,
-        py + size * 0.38 + wavePhase
-      );
-      ctx.moveTo(px + size * 0.44, py + size * 0.66 - wavePhase);
-      ctx.quadraticCurveTo(
-        px + size * 0.62,
-        py + size * 0.58 - wavePhase,
-        px + size * 0.82,
-        py + size * 0.66 - wavePhase
-      );
-      ctx.stroke();
-      break;
-    }
-
-    case 'ancient_ruins': {
-      const visited = Boolean(tile.ruinSite?.visited);
-      const pulse = stillMode || visited ? 0 : Math.sin(timeSec * 2.8 + tile.x + tile.y) * 0.16;
-      // Weathered stone pillars
-      ctx.fillStyle = visited ? 'rgba(140, 136, 132, 0.35)' : 'rgba(216, 198, 162, 0.48)';
-      ctx.fillRect(px + size * 0.28, py + size * 0.34, size * 0.1, size * 0.34);
-      ctx.fillRect(px + size * 0.62, py + size * 0.38, size * 0.1, size * 0.3);
-      ctx.fillRect(px + size * 0.24, py + size * 0.28, size * 0.52, size * 0.08);
-      if (!visited) {
-        // Active turquoise-gold relic sigil
-        ctx.fillStyle = `rgba(212, 154, 53, ${0.72 + pulse})`;
-        ctx.beginPath();
-        ctx.arc(px + size * 0.5, py + size * 0.56, size * 0.1, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = `rgba(98, 224, 206, ${0.65 + pulse})`;
-        ctx.lineWidth = Math.max(1, 1.2 * s);
-        ctx.beginPath();
-        ctx.arc(px + size * 0.5, py + size * 0.56, size * 0.17, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      break;
-    }
+  if (!stillMode && (tile.terrain === 'water' || tile.terrain === 'oasis')) {
+    const wave = (timeSec * 0.22 + (tile.x + tile.y) * 0.17) % 1;
+    const band = px - size + wave * size * 3;
+    const grad = ctx.createLinearGradient(band, py, band + size * 0.9, py + size);
+    grad.addColorStop(0, 'rgba(200, 236, 255, 0)');
+    grad.addColorStop(0.5, `rgba(200, 236, 255, ${tile.terrain === 'oasis' ? 0.12 : 0.09})`);
+    grad.addColorStop(1, 'rgba(200, 236, 255, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(px, py, size + 0.5, size + 0.5);
   }
 }
 
-function drawVillageMarker(
+function groundShadow(ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number, alpha: number) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(1, ry / rx);
+  const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+  grad.addColorStop(0, `rgba(6, 8, 12, ${alpha})`);
+  grad.addColorStop(0.6, `rgba(6, 8, 12, ${alpha * 0.55})`);
+  grad.addColorStop(1, 'rgba(6, 8, 12, 0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(0, 0, rx, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function ellipse(ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number) {
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+}
+
+function drawRuins(
   ctx: CanvasRenderingContext2D,
-  village: Village,
-  color: string,
+  state: GameState,
+  index: number,
   px: number,
   py: number,
   size: number,
-  ghost: boolean
-): void {
-  const cx = px + size * 0.5;
-  const cy = py + size * 0.5;
-  const hq = village.buildings.headquarters;
-  const s = size / BASE_TILE_SIZE;
-
+  timeSec: number,
+  stillMode: boolean
+) {
+  const tile = state.tiles[index];
+  const explored = state.visibility[index] === 'explored';
+  const visited = explored
+    ? state.exploredMemory[`${tile.x},${tile.y}`]?.ruinVisited
+    : tile.ruinSite?.visited;
+  const img = paintedImage(getSettlementSpriteUrl(visited ? 'ruins_visited' : 'ruins_active'));
+  if (!img) return;
+  const cx = px + size / 2;
+  const w = size * 1.08;
+  const base = py + size * 0.95;
   ctx.save();
-  if (ghost) {
-    ctx.globalAlpha = 0.62;
+  groundShadow(ctx, cx, base - size * 0.1, size * 0.5, size * 0.16, 0.4);
+  if (!visited && !explored && !stillMode) {
+    const pulse = 0.2 + 0.12 * Math.sin(timeSec * 2.4 + tile.x);
+    const grad = ctx.createRadialGradient(cx, py + size * 0.6, 0, cx, py + size * 0.6, size * 0.62);
+    grad.addColorStop(0, `rgba(96, 226, 206, ${pulse})`);
+    grad.addColorStop(0.55, `rgba(232, 184, 74, ${pulse * 0.5})`);
+    grad.addColorStop(1, 'rgba(232, 184, 74, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(px - size * 0.2, py - size * 0.1, size * 1.4, size * 1.3);
   }
+  if (explored) {
+    ctx.globalAlpha = 0.6;
+    ctx.filter = 'grayscale(0.8) brightness(0.7)';
+  }
+  ctx.drawImage(img, cx - w / 2, base - w * 0.965, w, w);
+  ctx.restore();
+}
 
-  // Territory banner base halo
-  ctx.fillStyle = ghost ? 'rgba(20, 24, 30, 0.7)' : 'rgba(12, 16, 22, 0.78)';
+function drawShield(ctx: CanvasRenderingContext2D, sx: number, sy: number, bw: number, color: string, capital: boolean) {
+  const bh = bw * 1.2;
+  ctx.save();
   ctx.beginPath();
-  ctx.arc(cx, cy, size * 0.36, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(1.5, (village.isCapital ? 2.4 : 1.8) * s);
-  ctx.stroke();
-
-  // Silhouette scales by HQ level: Palisade (1-2), Keep (3-5), Citadel (6+)
+  ctx.moveTo(sx - bw / 2, sy - bh / 2);
+  ctx.lineTo(sx + bw / 2, sy - bh / 2);
+  ctx.lineTo(sx + bw / 2, sy);
+  ctx.quadraticCurveTo(sx + bw / 2, sy + bh * 0.36, sx, sy + bh / 2);
+  ctx.quadraticCurveTo(sx - bw / 2, sy + bh * 0.36, sx - bw / 2, sy);
+  ctx.closePath();
   ctx.fillStyle = color;
-  if (hq <= 2) {
-    // Palisade hut/bastion
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+  ctx.shadowBlur = 3;
+  ctx.shadowOffsetY = 1;
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#0c1016';
+  ctx.lineWidth = Math.max(2, bw * 0.2);
+  ctx.stroke();
+  ctx.strokeStyle = '#e2b356';
+  ctx.lineWidth = Math.max(1, bw * 0.09);
+  ctx.stroke();
+  // Heraldic bend highlight
+  ctx.clip();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.fillRect(sx - bw / 2, sy - bh / 2, bw / 2, bh);
+  ctx.restore();
+
+  if (capital) {
+    const cw = bw * 0.95;
+    const top = sy - bh / 2 - cw * 0.62;
+    ctx.save();
     ctx.beginPath();
-    ctx.moveTo(cx - size * 0.18, cy + size * 0.14);
-    ctx.lineTo(cx - size * 0.18, cy - size * 0.04);
-    ctx.lineTo(cx, cy - size * 0.18);
-    ctx.lineTo(cx + size * 0.18, cy - size * 0.04);
-    ctx.lineTo(cx + size * 0.18, cy + size * 0.14);
+    ctx.moveTo(sx - cw / 2, top + cw * 0.5);
+    ctx.lineTo(sx - cw / 2, top);
+    ctx.lineTo(sx - cw / 4, top + cw * 0.26);
+    ctx.lineTo(sx, top - cw * 0.08);
+    ctx.lineTo(sx + cw / 4, top + cw * 0.26);
+    ctx.lineTo(sx + cw / 2, top);
+    ctx.lineTo(sx + cw / 2, top + cw * 0.5);
     ctx.closePath();
+    ctx.fillStyle = '#f2c14e';
+    ctx.strokeStyle = '#3a2508';
+    ctx.lineWidth = Math.max(1, cw * 0.1);
+    ctx.lineJoin = 'round';
+    ctx.stroke();
     ctx.fill();
-  } else if (hq <= 5) {
-    // Stone Keep with battlements
-    ctx.fillRect(cx - size * 0.18, cy - size * 0.1, size * 0.36, size * 0.24);
-    ctx.fillRect(cx - size * 0.2, cy - size * 0.18, size * 0.1, size * 0.09);
-    ctx.fillRect(cx - size * 0.05, cy - size * 0.18, size * 0.1, size * 0.09);
-    ctx.fillRect(cx + size * 0.1, cy - size * 0.18, size * 0.1, size * 0.09);
+    ctx.restore();
+  }
+}
+
+function drawSettlement(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  index: number,
+  px: number,
+  py: number,
+  size: number
+) {
+  const tile = state.tiles[index];
+  const ghost = state.visibility[index] === 'explored';
+  const memory = ghost ? state.exploredMemory[`${tile.x},${tile.y}`] : null;
+  const village = !ghost && tile.villageId ? state.villages[tile.villageId] : null;
+  const marker = memory ? memorySprite(state, memory) : village && settlementSprite(state, village);
+  if (!marker) return;
+  const cx = px + size / 2;
+  const s = size / BASE_TILE_SIZE;
+  const painted = paintedImage(getSettlementSpriteUrl(settlementKey(marker)));
+  const w = size * 1.24;
+  const base = py + size * 0.95;
+  const top = base - w * 0.965;
+  ctx.save();
+  groundShadow(ctx, cx, base - size * 0.1, size * 0.58, size * 0.2, ghost ? 0.3 : 0.5);
+
+  if ((marker.wall ?? 0) >= 3) {
+    ellipse(ctx, cx, base - size * 0.14, size * 0.6, size * 0.24);
+    ctx.strokeStyle = 'rgba(20, 22, 28, 0.85)';
+    ctx.lineWidth = Math.max(3, 4.5 * s);
+    ctx.stroke();
+    ctx.strokeStyle = '#a49c8c';
+    ctx.lineWidth = Math.max(1.5, 2.5 * s);
+    ctx.stroke();
+  }
+  if (ghost) {
+    ellipse(ctx, cx, base - size * 0.14, size * 0.56, size * 0.22);
+    ctx.strokeStyle = marker.color;
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = Math.max(1, 1.4 * s);
+    ctx.setLineDash([4 * s, 3 * s]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 0.55;
+    ctx.filter = 'grayscale(0.9) brightness(0.8)';
+  }
+  if (painted) {
+    ctx.drawImage(painted, cx - w / 2, top, w, w);
   } else {
-    // Citadel spire + flanking towers
-    ctx.fillRect(cx - size * 0.22, cy - size * 0.08, size * 0.44, size * 0.22);
-    ctx.fillRect(cx - size * 0.22, cy - size * 0.2, size * 0.11, size * 0.14);
-    ctx.fillRect(cx + size * 0.11, cy - size * 0.2, size * 0.11, size * 0.14);
-    ctx.beginPath();
-    ctx.moveTo(cx - size * 0.09, cy - size * 0.08);
-    ctx.lineTo(cx, cy - size * 0.26);
-    ctx.lineTo(cx + size * 0.09, cy - size * 0.08);
-    ctx.closePath();
-    ctx.fill();
+    const sprite = spriteCanvas(marker);
+    if (sprite) drawCrisp(ctx, sprite, px, py - size * 0.04, size, size);
+  }
+  ctx.filter = 'none';
+  ctx.globalAlpha = 1;
+
+  if (painted && size >= 20) {
+    const capital = !marker.barbarian && !!marker.capital;
+    if (ghost) ctx.globalAlpha = 0.6;
+    drawShield(ctx, cx - w * 0.33, top + w * 0.34, Math.max(7, size * 0.22), marker.color, capital);
+    ctx.globalAlpha = 1;
   }
 
-  // Capital crown glyph
-  if (village.isCapital && size >= 24) {
-    ctx.fillStyle = '#ece5d6';
-    const crownY = py + size * 0.14;
-    ctx.beginPath();
-    ctx.moveTo(cx - 5 * s, crownY + 4 * s);
-    ctx.lineTo(cx - 6 * s, crownY - 2 * s);
-    ctx.lineTo(cx - 2 * s, crownY + 1 * s);
-    ctx.lineTo(cx, crownY - 4 * s);
-    ctx.lineTo(cx + 2 * s, crownY + 1 * s);
-    ctx.lineTo(cx + 6 * s, crownY - 2 * s);
-    ctx.lineTo(cx + 5 * s, crownY + 4 * s);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  // Loyalty warning bar when < 100
-  if (!ghost && village.loyalty < 100 && size >= 24) {
+  if (village && village.loyalty < 100 && size >= 24) {
     const barW = size * 0.56;
     const barH = Math.max(2.5, 3.5 * s);
     const bx = cx - barW / 2;
-    const by = py + size * 0.84;
+    const by = py + size * 0.81;
     ctx.fillStyle = 'rgba(12, 16, 22, 0.9)';
     ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
     ctx.fillStyle = village.loyalty <= 35 ? '#dc4a4a' : '#d49a35';
     ctx.fillRect(bx, by, barW * clamp(village.loyalty / 100, 0, 1), barH);
   }
 
-  // Label pill below tile when zoomed in enough
-  if (size >= 34) {
-    const label = ghost ? `${village.name} ?` : `${village.name} (${hq})`;
-    ctx.font = `600 ${Math.round(10 * Math.min(1.25, s))}px var(--font-sans), system-ui, sans-serif`;
-    const metrics = ctx.measureText(label);
-    const padX = 5 * s;
-    const pillW = metrics.width + padX * 2;
+  const name = village?.name ?? memory?.villageName;
+  if (size >= 34 && name) {
+    const label = `${name} (${ghost ? '~' : ''}${marker.hq})`;
+    ctx.font = `600 ${Math.round(10 * Math.min(1.25, s))}px system-ui, sans-serif`;
+    const pillW = ctx.measureText(label).width + 10 * s;
     const pillH = 14 * s;
     const lx = cx - pillW / 2;
-    const ly = py + size - pillH * 0.35;
-    ctx.fillStyle = 'rgba(12, 16, 22, 0.86)';
+    const ly = py + size - pillH * 0.12;
+    ctx.fillStyle = 'rgba(12,16,22,0.92)';
     ctx.fillRect(lx, ly, pillW, pillH);
-    ctx.strokeStyle = 'rgba(226, 217, 198, 0.2)';
+    ctx.strokeStyle = marker.color;
     ctx.lineWidth = 1;
+    if (ghost) ctx.setLineDash([3, 2]);
     ctx.strokeRect(lx, ly, pillW, pillH);
     ctx.fillStyle = ghost ? '#9fa6b2' : '#ece5d6';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, cx, ly + pillH / 2 + 0.5);
-  }
-
-  ctx.restore();
-}
-
-function drawGhostSnapshot(
-  ctx: CanvasRenderingContext2D,
-  name: string | null,
-  ownerId: FactionId | null,
-  approxLevel: number,
-  color: string,
-  px: number,
-  py: number,
-  size: number
-): void {
-  if (!ownerId) return;
-  const cx = px + size * 0.5;
-  const cy = py + size * 0.5;
-  const s = size / BASE_TILE_SIZE;
-
-  ctx.save();
-  ctx.globalAlpha = 0.65;
-  ctx.fillStyle = 'rgba(16, 20, 26, 0.72)';
-  ctx.beginPath();
-  ctx.arc(cx, cy, size * 0.28, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(1.2, 1.5 * s);
-  ctx.setLineDash([3, 2]);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  ctx.fillStyle = color;
-  ctx.fillRect(cx - size * 0.12, cy - size * 0.12, size * 0.24, size * 0.24);
-
-  if (size >= 34 && name) {
-    const label = `${name} (~${approxLevel})`;
-    ctx.font = `500 ${Math.round(9.5 * Math.min(1.2, s))}px system-ui, sans-serif`;
-    const metrics = ctx.measureText(label);
-    const pillW = metrics.width + 8 * s;
-    const pillH = 13 * s;
-    ctx.fillStyle = 'rgba(12, 16, 22, 0.8)';
-    ctx.fillRect(cx - pillW / 2, py + size - pillH * 0.35, pillW, pillH);
-    ctx.fillStyle = '#9fa6b2';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, cx, py + size - pillH * 0.35 + pillH / 2);
   }
   ctx.restore();
 }
@@ -531,7 +425,7 @@ function getMarchColor(state: GameState, march: ArmyMarch): string {
       march.mission === 'scout');
 
   if (hostileIncoming) return '#dc4a4a';
-  if (!isPlayer) return getFactionColor(state, march.factionId);
+  if (!isPlayer) return factionColor(state, march.factionId);
   switch (march.mission) {
     case 'caravan':
       return '#34a876';
@@ -582,6 +476,9 @@ export function renderContinentMap(
   options: MapRenderOptions
 ): void {
   const { camera, selectedTile, hoveredTile, showVisionOverlay, stillMode, animTimeMs } = options;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  const phase = stillMode ? 0 : Math.floor(animTimeMs / 420);
   const timeSec = animTimeMs / 1000;
   const tileSize = BASE_TILE_SIZE * camera.zoom;
 
@@ -625,10 +522,22 @@ export function renderContinentMap(
         continue;
       }
 
-      drawTerrainTile(ctx, tile, px, py, tileSize, timeSec, stillMode);
+      const painted = paintedImage(getTerrainSpriteUrl(tile.terrain));
+      const visited = vis === 'explored'
+        ? state.exploredMemory[`${tx},${ty}`]?.ruinVisited
+        : tile.ruinSite?.visited;
+      const sprite = painted ? null : spriteCanvas(terrainSprite(tile, !!visited, phase));
+      if (painted) {
+        drawPaintedTerrain(ctx, painted, tile, px, py, tileSize, timeSec, stillMode);
+      } else if (sprite) {
+        drawCrisp(ctx, sprite, px, py, tileSize, tileSize);
+      } else {
+        ctx.fillStyle = TERRAIN_BASE_COLORS[tile.terrain];
+        ctx.fillRect(px, py, tileSize + 0.5, tileSize + 0.5);
+      }
 
       // Grid hairline
-      ctx.strokeStyle = 'rgba(226, 217, 198, 0.075)';
+      ctx.strokeStyle = 'rgba(226, 217, 198, 0.08)';
       ctx.lineWidth = 1;
       ctx.strokeRect(px, py, tileSize, tileSize);
 
@@ -682,35 +591,11 @@ export function renderContinentMap(
       const px = topLeft.x + tx * tileSize;
       const py = topLeft.y + ty * tileSize;
 
-      if (vis === 'visible') {
-        const tile = state.tiles[idx];
-        if (tile.villageId && state.villages[tile.villageId]) {
-          const v = state.villages[tile.villageId];
-          drawVillageMarker(
-            ctx,
-            v,
-            getFactionColor(state, v.ownerId),
-            px,
-            py,
-            tileSize,
-            false
-          );
-        }
-      } else if (vis === 'explored') {
-        const mem = state.exploredMemory[`${tx},${ty}`];
-        if (mem && mem.villageId && mem.ownerId) {
-          drawGhostSnapshot(
-            ctx,
-            mem.villageName,
-            mem.ownerId,
-            mem.approxLevel,
-            getFactionColor(state, mem.ownerId),
-            px,
-            py,
-            tileSize
-          );
-        }
+      if (state.tiles[idx].terrain === 'ancient_ruins') {
+        drawRuins(ctx, state, idx, px, py, tileSize, timeSec, stillMode);
       }
+      if (vis === 'visible' && !state.tiles[idx].villageId) continue;
+      drawSettlement(ctx, state, idx, px, py, tileSize);
     }
   }
 
@@ -747,28 +632,65 @@ export function renderContinentMap(
     ctx.stroke();
     ctx.setLineDash([]);
 
+    const r = Math.max(12, Math.round(18 * camera.zoom));
     // Hostile incoming pulse halo
     if (isHostileIncoming && !stillMode) {
-      const pulseR = (8 + Math.sin(timeSec * 6) * 3) * Math.max(0.7, tileSize / BASE_TILE_SIZE);
+      const pulseR = r * (1.25 + Math.sin(timeSec * 6) * 0.16);
       ctx.fillStyle = 'rgba(220, 74, 74, 0.25)';
       ctx.beginPath();
       ctx.arc(curX, curY, pulseR, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Moving unit diamond banner
-    const r = Math.max(4.5, 6 * (tileSize / BASE_TILE_SIZE));
+    const rim = factionColor(state, march.factionId);
+    const lead = leadUnit(march);
+    const portrait = paintedImage(getUnitSpriteUrl(lead));
+    const rimW = Math.max(2, 2.6 * camera.zoom);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = color;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
+    ctx.fillStyle = '#0c1016';
     ctx.beginPath();
-    ctx.moveTo(curX, curY - r);
-    ctx.lineTo(curX + r, curY);
-    ctx.lineTo(curX, curY + r);
-    ctx.lineTo(curX - r, curY);
-    ctx.closePath();
+    ctx.arc(curX, curY, r, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+    const inner = r - rimW;
+    if (portrait) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(curX, curY, inner, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.translate(curX, curY);
+      if (endX < startX) ctx.scale(-1, 1);
+      ctx.drawImage(portrait, -inner * 1.08, -inner * 1.02, inner * 2.16, inner * 2.16);
+      ctx.restore();
+    } else {
+      const unit = spriteCanvas({ kind: 'unit', id: lead, color: rim });
+      if (unit) {
+        const half = Math.round(r * 0.86);
+        ctx.save();
+        ctx.translate(Math.round(curX), Math.round(curY));
+        if (endX < startX) ctx.scale(-1, 1);
+        drawCrisp(ctx, unit, -half, -half, half * 2, half * 2);
+        ctx.restore();
+      }
+    }
+    ctx.beginPath();
+    ctx.arc(curX, curY, inner, 0, Math.PI * 2);
     ctx.strokeStyle = '#0c1016';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = Math.max(1, camera.zoom * 1.2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(curX, curY, r - rimW / 2, 0, Math.PI * 2);
+    ctx.strokeStyle = rim;
+    ctx.lineWidth = rimW;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(curX, curY, r - rimW / 2, Math.PI * 1.1, Math.PI * 1.6);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = Math.max(1, rimW * 0.45);
     ctx.stroke();
 
     // ETA tick badge

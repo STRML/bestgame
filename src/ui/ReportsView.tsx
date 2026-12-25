@@ -1,3 +1,4 @@
+import { SpriteImage } from '../sprites';
 import { useMemo, useState } from 'react';
 import {
   BUILDING_IDS,
@@ -118,7 +119,10 @@ function BattleReportDetail({
             {involvedUnits.map((uId: UnitId) => (
               <tr key={uId}>
                 <td className="py-1.5 px-2.5 font-sans text-[#ece5d6]">
-                  {UNITS[uId].name}
+                  <span className="flex items-center gap-1.5">
+                    <SpriteImage sprite={{ kind: 'unit', id: uId }} size={24} />
+                    {UNITS[uId].name}
+                  </span>
                 </td>
                 <td className="py-1.5 px-2 text-right text-[#ece5d6]">
                   {report.attackerInitial[uId] ?? 0}
@@ -245,9 +249,10 @@ function EspionageReportDetail({ report }: { report: EspionageReport }) {
                 ).map((u) => (
                   <div
                     key={u}
-                    className="flex justify-between rounded bg-[#1a2230] px-2 py-1"
+                    className="flex items-center gap-1 rounded bg-[#1a2230] px-2 py-1"
                   >
-                    <span className="text-[#9fa6b2]">{UNITS[u].name}</span>
+                    <SpriteImage sprite={{ kind: 'unit', id: u }} size={24} />
+                    <span className="flex-1 min-w-0 font-sans text-[#9fa6b2]">{UNITS[u].name}</span>
                     <span className="text-[#ece5d6]">
                       {report.revealedGarrison?.[u] ?? 0}
                     </span>

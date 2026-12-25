@@ -185,7 +185,7 @@ async function main() {
         if (distinct.size > 5) break;
       }
       return {
-        ok: distinct.size > 3,
+        ok: distinct.size > 3 && ctx.imageSmoothingEnabled,
         width: rect.width,
         height: rect.height,
         distinctColors: distinct.size,
@@ -199,12 +199,32 @@ async function main() {
     await page.keyboard.press('v');
     await page.waitForSelector('h2:has-text("Architectural Precinct Plan")');
 
+    const plan = page.locator('[aria-label="Interactive Village Precinct Plan"]');
+    const plots = plan.locator('[role="button"]');
+    assert.equal(await plots.count(), 14);
+    const thumbnails = plots.locator('img');
+    await thumbnails.evaluateAll(async images => Promise.all(images.map(image => image.decode())));
+    assert.equal(await thumbnails.evaluateAll(images => new Set(images.filter(image =>
+      image.naturalWidth === 256 && new URL(image.src).pathname.startsWith('/sprites/buildings/')
+    ).map(image => image.src)).size), 14);
+    const timber = plan.getByRole('button', { name: 'Timber Camp Level 2' });
+    await timber.press('Enter');
+    assert.equal(await timber.getAttribute('aria-pressed'), 'true');
+    const builtArt = await timber.locator('img').getAttribute('src');
+    await page.getByRole('tab', { name: 'Muster & Academy' }).click();
+    assert.equal(await page.locator('img[data-sprite="unit"]').count(), 10);
+    await assertNoHorizontalOverflow(page, 'Muster');
+    await page.getByRole('tab', { name: 'Construction' }).click();
+    assert.equal(await page.locator('img[data-sprite="building"]').count(), 28);
+
     // Queue Timber Camp upgrade (starter is Lv2 -> Upgrade to Lv3)
     const timberCard = page.locator('div', { hasText: 'Harvests Timber each tick' }).filter({
       has: page.locator('button:has-text("Upgrade to Lv3")'),
     }).last();
     await timberCard.locator('button:has-text("Upgrade to Lv3")').click();
     await page.waitForSelector('text=Timber Camp Lv3');
+
+    assert.equal(await timber.getAttribute('data-queued'), 'true');
 
     // Switch to Market & Policy tab and activate Extraction Mandate
     await page.getByRole('tab', { name: 'Market & Policy' }).click();
@@ -221,6 +241,10 @@ async function main() {
       has: page.locator('button:has-text("Upgrade to Lv4")'),
     }).last();
     await timberCardAfter.waitFor({ state: 'visible' });
+
+    const upgraded = plan.getByRole('button', { name: 'Timber Camp Level 3' });
+    assert.equal(await upgraded.locator('img').getAttribute('src'), builtArt);
+    assert.equal(await upgraded.getAttribute('data-queued'), 'false');
 
     // Also queue Watchtower Lv1 (+1.25 vision radius) so nearby Barbarian Holds are revealed
     const towerCard = page.locator('div', { hasText: 'Expands Fog of War vision radius' }).filter({
@@ -255,6 +279,8 @@ async function main() {
 
     // InspectorDrawer auto-selects Expedition; assign Scouts and Spearmen
     const inspector = page.locator('aside[aria-label="Tile and Mission Inspector"]');
+    await inspector.locator('img[data-sprite="terrain"]').waitFor();
+    await inspector.locator('img[data-sprite="unit"]').first().waitFor();
     await inspector.locator('input[aria-label="Scout count"]').fill('1');
     await inspector.locator('input[aria-label="Spearman count"]').fill('4');
 
@@ -337,6 +363,7 @@ async function main() {
     await page.getByRole('button', { name: 'Combat', exact: true }).click();
     await page.waitForSelector('text=Fortification & Siege');
     await page.waitForSelector('text=Plundered Resources');
+    await page.locator('table img[data-sprite="unit"]').first().waitFor();
     await assertNoEmDashes(page, 'Reports View (Espionage & Battle)');
 
     // 4. eXpand Progression (Settle (12, 11) via Coordinate Jump -> Verify 2 villages)
@@ -367,6 +394,7 @@ async function main() {
     // Check Empire View (E) shows Crownlands Holdings (2)
     await page.keyboard.press('e');
     await page.waitForSelector('h2:has-text("Crownlands Holdings (2)")');
+    assert.equal(await page.locator('table img[data-sprite="settlement"]').count(), 2);
     await assertNoEmDashes(page, 'Empire View');
 
     // 5. Niceties: ? Shortcuts Modal, Escape close, Export JSON, Reload Persistence

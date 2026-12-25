@@ -14,13 +14,13 @@ import {
   type Resources,
   type UnitId,
 } from '../engine';
+import { SpriteImage, factionColor, memorySprite, settlementSprite, terrainSprite } from '../sprites';
 import { useGameStore } from '../state/useGameStore';
 import {
   CloseIcon,
   RuinIcon,
   ScoutEyeIcon,
   SwordIcon,
-  VillageIcon,
 } from './Icons';
 
 interface InspectorDrawerProps {
@@ -90,6 +90,8 @@ export function InspectorDrawer({
   const mem = selectedTile
     ? gameState.exploredMemory[`${selectedTile.x},${selectedTile.y}`]
     : undefined;
+  const ruinVisited = vis === 'visible' ? !!tile?.ruinSite?.visited : !!mem?.ruinVisited;
+  const remembered = vis === 'explored' && mem ? memorySprite(gameState, mem) : null;
   const targetVillage =
     vis === 'visible' && tile?.villageId
       ? gameState.villages[tile.villageId]
@@ -103,7 +105,7 @@ export function InspectorDrawer({
       setMission('scout');
       return;
     }
-    if (tile.terrain === 'ancient_ruins' && tile.ruinSite && !tile.ruinSite.visited) {
+    if (tile.terrain === 'ancient_ruins' && tile.ruinSite && !ruinVisited) {
       setMission('expedition');
       return;
     }
@@ -131,7 +133,7 @@ export function InspectorDrawer({
     selectedTile?.y,
     vis,
     tile?.terrain,
-    tile?.ruinSite?.visited,
+    ruinVisited,
     targetVillage?.id,
     targetVillage?.ownerId,
     mem?.villageId,
@@ -282,8 +284,13 @@ export function InspectorDrawer({
           <>
             {/* Fog & Terrain Summary */}
             <section className="rounded-[6px] border border-[rgba(226,217,198,0.12)] bg-[#1a2230]/65 p-3 space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-[#9fa6b2]">Visibility</span>
+              <div className="flex items-center gap-2.5 text-xs">
+                {vis !== 'unexplored' && (
+                  <div className="rounded overflow-hidden border border-[rgba(226,217,198,0.2)]">
+                    <SpriteImage sprite={terrainSprite(tile, ruinVisited)} size={48} />
+                  </div>
+                )}
+                <span className="flex-1 text-[#9fa6b2]">Visibility</span>
                 <span
                   className={`font-mono uppercase text-[10px] px-2 py-0.5 rounded ${
                     vis === 'visible'
@@ -331,7 +338,7 @@ export function InspectorDrawer({
                         {tile.ruinSite.name}
                       </div>
                       <div className="text-[11px] text-[#9fa6b2]">
-                        {tile.ruinSite.visited
+                        {ruinVisited
                           ? 'Already explored and claimed.'
                           : 'Unclaimed Ancient Ruins. Send an Expedition squad to recover relics or lost vaults.'}
                       </div>
@@ -343,9 +350,9 @@ export function InspectorDrawer({
               {vis === 'visible' && targetVillage && (
                 <div className="mt-2 rounded-[6px] border border-[rgba(226,217,198,0.16)] bg-[#0c1016]/70 p-2.5 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
+                    <SpriteImage sprite={settlementSprite(gameState, targetVillage)} size={48} />
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 text-xs font-semibold text-[#ece5d6]">
-                        <VillageIcon size={13} className="text-[#d49a35] shrink-0" />
                         <span className="truncate">{targetVillage.name}</span>
                       </div>
                       <div
@@ -384,7 +391,8 @@ export function InspectorDrawer({
                             key={u}
                             className="flex items-center justify-between rounded bg-[#1a2230] px-1.5 py-0.5"
                           >
-                            <span className="text-[#9fa6b2] truncate mr-1">
+                            <SpriteImage sprite={{ kind: 'unit', id: u, color: factionColor(gameState, targetVillage.ownerId) }} size={24} />
+                            <span className="mx-1 min-w-0 flex-1 font-sans text-[#b5bdc8]">
                               {UNITS[u].name}
                             </span>
                             <span className="text-[#ece5d6] font-semibold">
@@ -419,8 +427,9 @@ export function InspectorDrawer({
               {/* Explored Memory Card */}
               {vis === 'explored' && mem?.villageId && mem.ownerId && (
                 <div className="mt-2 rounded-[6px] border border-[rgba(212,154,53,0.28)] bg-[#0c1016]/65 p-2.5 text-xs space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-[#ece5d6]">
+                  <div className="flex items-center justify-between gap-2">
+                    {remembered && <SpriteImage sprite={remembered} size={42} />}
+                    <span className="flex-1 min-w-0 truncate font-semibold text-[#ece5d6]">
                       {mem.villageName ?? 'Settlement'}
                     </span>
                     <span className="font-mono tabular-nums text-[10px] text-[#9fa6b2]">
@@ -593,8 +602,9 @@ export function InspectorDrawer({
                             key={uId}
                             className="flex items-center justify-between gap-2 rounded-[4px] bg-[#0c1016]/65 px-2 py-1 border border-[rgba(226,217,198,0.08)]"
                           >
-                            <div className="min-w-0">
-                              <div className="text-xs font-medium text-[#ece5d6] truncate">
+                            <SpriteImage sprite={{ kind: 'unit', id: uId, color: faction?.color }} size={32} />
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs font-medium text-[#ece5d6]">
                                 {UNITS[uId].name}
                               </div>
                               <div className="text-[10px] font-mono tabular-nums text-[#9fa6b2]">

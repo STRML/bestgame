@@ -1,3 +1,4 @@
+import { SpriteImage, settlementSprite } from '../sprites';
 import {
   BUILDINGS,
   POLICY_DEFS,
@@ -8,7 +9,7 @@ import {
   type FactionId,
 } from '../engine';
 import { useGameStore } from '../state/useGameStore';
-import { CrownIcon, EmpireIcon, SwordIcon } from './Icons';
+import { EmpireIcon, SwordIcon } from './Icons';
 
 const RIVAL_HOUSE_IDS: FactionId[] = [
   'faction_vane',
@@ -186,12 +187,7 @@ export function EmpireView() {
                     <tr key={v.id} className="hover:bg-[#1a2230]/55">
                       <td className="py-2.5 px-3 font-sans font-semibold text-[#ece5d6]">
                         <span className="inline-flex items-center gap-1.5">
-                          {v.isCapital && (
-                            <CrownIcon
-                              size={13}
-                              className="text-[#d49a35] shrink-0"
-                            />
-                          )}
+                          <SpriteImage sprite={settlementSprite(gameState, v)} size={40} />
                           <span>{v.name}</span>
                         </span>
                       </td>

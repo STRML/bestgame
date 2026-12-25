@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BUILDINGS,
   FACILITY_IDS,
@@ -27,43 +27,41 @@ import {
   type UnitId,
   type VillagePolicy,
 } from '../engine';
+import { SpriteImage, VILLAGE_VALLEY_URL, settlementSprite } from '../sprites';
 import { useGameStore } from '../state/useGameStore';
 import {
   ClayIcon,
   CoinIcon,
   IronIcon,
-  SwordIcon,
-  VillageIcon,
   WoodIcon,
 } from './Icons';
 
 type VillageSubTab = 'construction' | 'muster' | 'market';
 
-interface PrecinctPlot {
-  id: BuildingId;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  shape: 'keep' | 'hall' | 'yard' | 'tower' | 'wall';
-}
-
-const PRECINCT_PLOTS: PrecinctPlot[] = [
-  { id: 'watchtower', x: 34, y: 26, w: 72, h: 48, shape: 'tower' },
-  { id: 'wall', x: 256, y: 22, w: 128, h: 40, shape: 'wall' },
-  { id: 'academy', x: 488, y: 26, w: 118, h: 52, shape: 'hall' },
-  { id: 'timberCamp', x: 24, y: 108, w: 106, h: 52, shape: 'yard' },
-  { id: 'clayPit', x: 24, y: 184, w: 106, h: 52, shape: 'yard' },
-  { id: 'ironMine', x: 24, y: 260, w: 106, h: 52, shape: 'yard' },
-  { id: 'headquarters', x: 256, y: 94, w: 128, h: 66, shape: 'keep' },
-  { id: 'warehouse', x: 152, y: 178, w: 104, h: 52, shape: 'hall' },
-  { id: 'farm', x: 152, y: 254, w: 104, h: 52, shape: 'yard' },
-  { id: 'market', x: 384, y: 178, w: 104, h: 52, shape: 'hall' },
-  { id: 'smithy', x: 276, y: 186, w: 90, h: 52, shape: 'hall' },
-  { id: 'barracks', x: 510, y: 108, w: 106, h: 52, shape: 'yard' },
-  { id: 'stable', x: 510, y: 184, w: 106, h: 52, shape: 'yard' },
-  { id: 'workshop', x: 510, y: 260, w: 106, h: 52, shape: 'yard' },
+const PRECINCT_PLOTS: BuildingId[] = [
+  'timberCamp', 'farm', 'warehouse', 'headquarters', 'academy', 'barracks', 'watchtower',
+  'clayPit', 'ironMine', 'market', 'wall', 'smithy', 'workshop', 'stable',
 ];
+
+/** Ground anchor (x, y in % of the valley art) and footprint width (% of the valley width). */
+const VALLEY_PLOTS: Record<BuildingId, { x: number; y: number; w: number }> = {
+  ironMine: { x: 26, y: 24, w: 11 },
+  timberCamp: { x: 13, y: 46, w: 11 },
+  clayPit: { x: 20, y: 75, w: 11 },
+  watchtower: { x: 43, y: 22, w: 8 },
+  headquarters: { x: 57, y: 43, w: 15 },
+  smithy: { x: 41, y: 46, w: 10 },
+  warehouse: { x: 34, y: 60, w: 10 },
+  wall: { x: 50, y: 62, w: 12 },
+  academy: { x: 71, y: 27, w: 11 },
+  barracks: { x: 74, y: 48, w: 11 },
+  market: { x: 65, y: 58, w: 10 },
+  stable: { x: 87, y: 53, w: 11 },
+  workshop: { x: 78, y: 74, w: 11 },
+  farm: { x: 48, y: 82, w: 11 },
+};
+
+const VALLEY_ORDER = [...PRECINCT_PLOTS].sort((a, b) => VALLEY_PLOTS[a].y - VALLEY_PLOTS[b].y);
 
 const BUILDING_CATEGORIES: { title: string; ids: BuildingId[] }[] = [
   {
@@ -83,6 +81,7 @@ const BUILDING_CATEGORIES: { title: string; ids: BuildingId[] }[] = [
 export function VillageView() {
   const {
     gameState,
+    preferences,
     selectedVillage,
     executeCommand,
     setActiveView,
@@ -182,9 +181,14 @@ export function VillageView() {
     });
   };
 
-  const activePolicies = useMemo(
-    () => Object.values(POLICY_DEFS),
-    []
+  const activePolicies = Object.values(POLICY_DEFS);
+  const plotSprite = (id: BuildingId, size: number, fill = false) => (
+    <SpriteImage
+      sprite={{ kind: 'building', id, level: selectedVillage.buildings[id], queued: activeBuildIds.has(id) }}
+      size={size}
+      fill={fill}
+      animate={!preferences.stillMode}
+    />
   );
 
   return (
@@ -193,9 +197,7 @@ export function VillageView() {
         {/* Village Header Banner */}
         <div className="rounded-[8px] border border-[rgba(226,217,198,0.16)] bg-[#131923] p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="h-10 w-10 rounded-[6px] border border-[rgba(212,154,53,0.45)] bg-[rgba(212,154,53,0.14)] text-[#d49a35] flex items-center justify-center shrink-0">
-              <VillageIcon size={20} />
-            </div>
+            <SpriteImage sprite={settlementSprite(gameState, selectedVillage)} size={56} />
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-base sm:text-lg font-semibold text-[#ece5d6] truncate">
@@ -245,9 +247,9 @@ export function VillageView() {
           </div>
         </div>
 
-        {/* Interactive SVG Architectural Precinct Plan */}
+        {/* Interactive Architectural Precinct Plan */}
         <section className="rounded-[8px] border border-[rgba(226,217,198,0.16)] bg-[#131923] p-3 sm:p-4">
-          <div className="flex items-center justify-between gap-2 mb-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-1 mb-2.5">
             <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#9fa6b2]">
               Architectural Precinct Plan (14 Plots)
             </h2>
@@ -256,135 +258,59 @@ export function VillageView() {
             </span>
           </div>
 
-          <div className="w-full overflow-hidden rounded-[6px] border border-[rgba(226,217,198,0.12)] bg-[#0a0e14]">
-            <svg
-              viewBox="0 0 640 330"
-              role="img"
-              aria-label="Interactive Village Precinct Plan"
-              className="w-full h-auto block select-none"
-            >
-              <defs>
-                <pattern
-                  id="precinct-grid"
-                  width="32"
-                  height="32"
-                  patternUnits="userSpaceOnUse"
+          <div
+            className="valley"
+            role="group"
+            aria-label="Interactive Village Precinct Plan"
+            data-walled={selectedVillage.buildings.wall > 0}
+          >
+            <img src={VILLAGE_VALLEY_URL} alt="" draggable={false} className="valley-art" />
+            {VALLEY_ORDER.map(id => {
+              const level = selectedVillage.buildings[id];
+              const queued = activeBuildIds.has(id);
+              const def = BUILDINGS[id];
+              const spot = VALLEY_PLOTS[id];
+              const style = {
+                left: `${spot.x}%`, top: `${spot.y}%`, width: `${spot.w}%`, zIndex: Math.round(spot.y),
+              } satisfies React.CSSProperties;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${def.name} Level ${level}`}
+                  aria-pressed={selectedBuilding === id}
+                  onClick={() => handleSelectPlot(id)}
+                  className="valley-plot"
+                  style={style}
+                  data-built={level > 0}
+                  data-queued={queued}
                 >
-                  <path
-                    d="M 32 0 L 0 0 0 32"
-                    fill="none"
-                    stroke="rgba(226,217,198,0.045)"
-                    strokeWidth="1"
-                  />
-                </pattern>
-              </defs>
-              <rect width="640" height="330" fill="#0a0e14" />
-              <rect width="640" height="330" fill="url(#precinct-grid)" />
-
-              {/* Perimeter palisade outline */}
-              <rect
-                x="14"
-                y="14"
-                width="612"
-                height="302"
-                rx="10"
-                fill="none"
-                stroke={
-                  selectedVillage.buildings.wall > 0
-                    ? 'rgba(212,154,53,0.35)'
-                    : 'rgba(226,217,198,0.12)'
-                }
-                strokeWidth={selectedVillage.buildings.wall > 0 ? '2.5' : '1'}
-                strokeDasharray={
-                  selectedVillage.buildings.wall > 0 ? undefined : '6 4'
-                }
-              />
-
-              {/* Precinct Roads */}
-              <path
-                d="M140 165 H500 M320 66 V270"
-                stroke="rgba(226,217,198,0.09)"
-                strokeWidth="10"
-                strokeLinecap="round"
-              />
-
-              {PRECINCT_PLOTS.map((plot) => {
-                const level = selectedVillage.buildings[plot.id];
-                const isSelected = selectedBuilding === plot.id;
-                const isConstructing = activeBuildIds.has(plot.id);
-                const def = BUILDINGS[plot.id];
-                const built = level > 0;
-
-                return (
-                  <g
-                    key={plot.id}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`${def.name} Level ${level}`}
-                    onClick={() => handleSelectPlot(plot.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        handleSelectPlot(plot.id);
-                      }
-                    }}
-                    className="cursor-pointer focus:outline-none"
-                  >
-                    <rect
-                      x={plot.x}
-                      y={plot.y}
-                      width={plot.w}
-                      height={plot.h}
-                      rx="6"
-                      fill={
-                        isSelected
-                          ? 'rgba(212,154,53,0.2)'
-                          : built
-                          ? '#161f2d'
-                          : '#10151e'
-                      }
-                      stroke={
-                        isConstructing
-                          ? '#34a876'
-                          : isSelected
-                          ? '#d49a35'
-                          : built
-                          ? 'rgba(226,217,198,0.24)'
-                          : 'rgba(226,217,198,0.1)'
-                      }
-                      strokeWidth={isSelected || isConstructing ? '2' : '1'}
-                      strokeDasharray={built ? undefined : '4 3'}
-                    />
-                    <text
-                      x={plot.x + plot.w / 2}
-                      y={plot.y + plot.h / 2 - 4}
-                      textAnchor="middle"
-                      fill={built ? '#ece5d6' : '#6c7482'}
-                      fontSize="11"
-                      fontWeight="600"
-                    >
-                      {def.shortName}
-                    </text>
-                    <text
-                      x={plot.x + plot.w / 2}
-                      y={plot.y + plot.h / 2 + 12}
-                      textAnchor="middle"
-                      fill={
-                        isConstructing
-                          ? '#34a876'
-                          : built
-                          ? '#d49a35'
-                          : '#6c7482'
-                      }
-                      fontSize="10"
-                      fontFamily="ui-monospace, SFMono-Regular, monospace"
-                    >
-                      {isConstructing ? `Lv${level} -> +1` : `Lv${level}`}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
+                  <span className="valley-foot" aria-hidden="true" />
+                  {plotSprite(id, 128, true)}
+                </button>
+              );
+            })}
+            {VALLEY_ORDER.map(id => {
+              const level = selectedVillage.buildings[id];
+              const queued = activeBuildIds.has(id);
+              const spot = VALLEY_PLOTS[id];
+              return (
+                <span
+                  key={`${id}-badge`}
+                  className="valley-badge"
+                  aria-hidden="true"
+                  style={{ left: `${spot.x}%`, top: `${spot.y + spot.w * 0.11}%` }}
+                  data-built={level > 0}
+                  data-queued={queued}
+                  data-selected={selectedBuilding === id}
+                >
+                  <span className="valley-name">{BUILDINGS[id].shortName} </span>
+                  {queued ? `Lv${level} -> +1` : level}
+                </span>
+              );
+            })}
           </div>
         </section>
 
@@ -548,7 +474,8 @@ export function VillageView() {
                       >
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-semibold text-[#ece5d6]">
+                            {plotSprite(bId, 48)}
+                            <span className="flex-1 text-sm font-semibold text-[#ece5d6]">
                               {def.name}
                             </span>
                             <span className="font-mono tabular-nums text-xs rounded bg-[#0c1016] px-2 py-0.5 text-[#d49a35]">
@@ -740,7 +667,8 @@ export function VillageView() {
                             key={`${item.unitId}_${idx}`}
                             className="flex items-center justify-between gap-2 rounded bg-[#0c1016]/70 px-2 py-1 text-[11px]"
                           >
-                            <div className="min-w-0">
+                            <SpriteImage sprite={{ kind: 'unit', id: item.unitId, color: faction.color }} size={28} />
+                            <div className="min-w-0 flex-1">
                               <div className="font-medium text-[#ece5d6] truncate">
                                 {item.remainingCount}x {UNITS[item.unitId].name}
                               </div>
@@ -813,10 +741,10 @@ export function VillageView() {
                     key={uId}
                     className="rounded-[8px] border border-[rgba(226,217,198,0.14)] bg-[#131923] p-3.5 space-y-2.5"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <SwordIcon size={14} className="text-[#d49a35]" />
+                    <div className="flex items-center justify-between gap-2">
+                      <SpriteImage sprite={{ kind: 'unit', id: uId, color: faction.color }} size={54} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5">
                           <h4 className="text-sm font-semibold text-[#ece5d6]">
                             {uDef.name}
                           </h4>
