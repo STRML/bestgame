@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://bestgame.strml.net">
+<a href="https://strml.github.io/bestgame/">
   <img src="docs/readme-assets/hero-poster.jpg" alt="CROWN & PALISADE - Explore. Expand. Exploit. Exterminate." width="100%" />
 </a>
 
@@ -11,7 +11,7 @@
 <br />
 <br />
 
-[![Play Live](https://img.shields.io/badge/PLAY_LIVE-bestgame.strml.net-d49a35?style=for-the-badge&labelColor=131923)](https://bestgame.strml.net)
+[![Play Live](https://img.shields.io/badge/PLAY_LIVE-strml.github.io%2Fbestgame-d49a35?style=for-the-badge&labelColor=131923)](https://strml.github.io/bestgame/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict_0_Errors-2bd9ff?style=for-the-badge&logo=typescript&logoColor=0c1016&labelColor=131923)](#under-the-hood)
 [![Vitest](https://img.shields.io/badge/Vitest-53%2F53_Passing-34a876?style=for-the-badge&logo=vitest&logoColor=0c1016&labelColor=131923)](#play-in-20-seconds)
 [![Sprites](https://img.shields.io/badge/Sprites-39_Painted_WebP_%2B_Fallback-f3c86b?style=for-the-badge&labelColor=131923)](#royal-arsenal)
@@ -21,7 +21,7 @@
 <h3>A deterministic browser 4X strategy simulation inspired by Tribal Wars 2 - real-time-with-pause marches, sunlit 14-plot village dioramas, blended painted continents, 5-phase siege combat, and zero backend.</h3>
 
 <p>
-  <a href="https://bestgame.strml.net"><b>Play Live</b></a> ·
+  <a href="https://strml.github.io/bestgame/"><b>Play Live</b></a> ·
   <a href="#live-in-action"><b>Live Capture</b></a> ·
   <a href="#play-in-20-seconds"><b>Quick Start</b></a> ·
   <a href="#the-four-4x-pillars"><b>4X Pillars</b></a> ·
@@ -35,7 +35,7 @@
 
 ---
 
-Open **`https://bestgame.strml.net`**, roll a shareable `#seed=` continent, and start expanding from a single Level 2 palisade into a multi-village kingdom. Every tile on the `24x24` world blends across 8 biomes on a `2304x2304` offscreen canvas (`96px/tile`) with organic shorelines and feathered 3-tier fog of war. Inside each village, 14 hand-painted structures sit directly on a sunlit medieval valley clearing. Under the hood, `src/engine/` is 100% pure TypeScript with zero DOM imports, seeded PRNG determinism (`mulberry32` + FNV-1a), procedural Web Audio synthesis, and zero external network calls at runtime.
+Open **`https://strml.github.io/bestgame/`**, roll a shareable `#seed=` continent, and start expanding from a single Level 2 palisade into a multi-village kingdom. Every tile on the `24x24` world blends across 8 biomes on a `2304x2304` offscreen canvas (`96px/tile`) with organic shorelines and feathered 3-tier fog of war. Inside each village, 14 hand-painted structures sit directly on a sunlit medieval valley clearing. Under the hood, `src/engine/` is 100% pure TypeScript with zero DOM imports, seeded PRNG determinism (`mulberry32` + FNV-1a), procedural Web Audio synthesis, and zero external network calls at runtime.
 
 <div align="center">
   <img src="docs/readme-assets/divider-palisade.svg" alt="" width="100%" />
@@ -77,7 +77,7 @@ Expedition dispatch on `#seed=e2e-warroom-1`, live portrait march medallions cro
 
 ## Play in 20 Seconds
 
-Play directly in your browser at **[bestgame.strml.net](https://bestgame.strml.net)**, or run it locally:
+Play directly in your browser at **[strml.github.io/bestgame](https://strml.github.io/bestgame/)**, or run it locally:
 
 ```bash
 npm ci
@@ -308,7 +308,7 @@ See [`DEPLOY.md`](DEPLOY.md) for GitHub Pages DNS (`CNAME` `bestgame -> strml.gi
 <br />
 
 <div align="center">
-  <a href="https://bestgame.strml.net">
-    <img src="docs/readme-assets/footer-banner.svg" alt="CROWN & PALISADE - Play at bestgame.strml.net" width="100%" />
+  <a href="https://strml.github.io/bestgame/">
+    <img src="docs/readme-assets/footer-banner.svg" alt="CROWN & PALISADE - Play on GitHub Pages" width="100%" />
   </a>
 </div>

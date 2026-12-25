@@ -14,15 +14,9 @@ const MAC_CHROME_PATH =
 
 function assertBuildArtifacts() {
   const indexHtml = path.join(DIST_DIR, 'index.html');
-  const cnamePath = path.join(DIST_DIR, 'CNAME');
+  const valleySprite = path.join(DIST_DIR, 'sprites', 'village-valley.webp');
   assert.ok(fs.existsSync(indexHtml), `Missing build artifact: ${indexHtml}`);
-  assert.ok(fs.existsSync(cnamePath), `Missing CNAME artifact: ${cnamePath}`);
-  const cname = fs.readFileSync(cnamePath, 'utf8').trim();
-  assert.equal(
-    cname,
-    'bestgame.strml.net',
-    `Expected dist/CNAME to be "bestgame.strml.net", got "${cname}"`
-  );
+  assert.ok(fs.existsSync(valleySprite), `Missing sprite artifact: ${valleySprite}`);
 }
 
 async function getAvailablePort(preferred = 4173) {
@@ -255,7 +249,7 @@ async function main() {
     const thumbnails = plots.locator('img');
     await thumbnails.evaluateAll(async images => Promise.all(images.map(image => image.decode())));
     assert.equal(await thumbnails.evaluateAll(images => new Set(images.filter(image =>
-      image.naturalWidth === 256 && new URL(image.src).pathname.startsWith('/sprites/buildings/')
+      image.naturalWidth === 256 && new URL(image.src).pathname.includes('/sprites/buildings/')
     ).map(image => image.src)).size), 14);
     const timber = plan.getByRole('button', { name: 'Timber Camp Level 2' });
     await timber.press('Enter');
