@@ -1,0 +1,53 @@
+:root {
+  /* Obsidian & Vellum War-Room Surface Tokens */
+  --bg-obsidian: #0c1016;
+  --bg-panel: #131923;
+  --bg-surface: #1a2230;
+  --bg-surface-hover: #212b3d;
+  --bg-elevated: #242f42;
+
+  /* Structural Hairlines */
+  --border-hairline: rgba(226, 217, 198, 0.12);
+  --border-strong: rgba(226, 217, 198, 0.24);
+  --border-gold: rgba(212, 154, 53, 0.45);
+
+  /* Ink & Typography */
+  --ink-primary: #ece5d6;
+  --ink-secondary: #9fa6b2;
+  --ink-muted: #6c7482;
+
+  /* Brass-Gold Primary Accent */
+  --accent-gold: #d49a35;
+  --accent-gold-hover: #e2aa47;
+  --accent-gold-soft: rgba(212, 154, 53, 0.16);
+
+  /* Faction Colors */
+  --faction-player: #d49a35;
+  --faction-player-badge: #3b82f6;
+  --faction-vane: #dc4a4a;
+  --faction-mirelle: #34a876;
+  --faction-thorne: #9d6fe8;
+  --faction-barbarian: #8b6b4a;
+
+  /* Resource & Semantic Accents */
+  --res-wood: #6aa86f;
+  --res-clay: #c87d52;
+  --res-iron: #8ea3b8;
+  --status-success: #34a876;
+  --status-warning: #d49a35;
+  --status-danger: #dc4a4a;
+  --status-info: #4b8fe2;
+
+  /* Typography Stacks (Hermetic System Geometric Sans + Monospace) */
+  --font-sans: "Avenir Next", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --font-mono: "SF Mono", "Cascadia Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  /* Consistent Radius Scale */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  /* Tinted Shadows */
+  --shadow-panel: 0 12px 32px rgba(4, 7, 12, 0.55);
+  --shadow-floating: 0 16px 40px rgba(4, 7, 12, 0.72);
+}
