@@ -5,6 +5,17 @@ import type { Sprite } from './spriteAtlas';
 
 export type SettlementKey = 'tier1' | 'tier2' | 'tier3' | 'barbarian' | 'ruins_active' | 'ruins_visited';
 
+export const FOREST_SPRITE_KEYS = [
+  'pine_tall',
+  'pine_cluster',
+  'oak_broad',
+  'oak_cluster',
+  'mixed_copse',
+  'edge_bush',
+] as const;
+
+export type ForestSpriteKey = (typeof FOREST_SPRITE_KEYS)[number];
+
 const ROOT = `${import.meta.env.BASE_URL ?? '/'}sprites`;
 const TERRAINS: TerrainType[] = [
   'plains', 'forest', 'clay_basin', 'iron_ridge', 'oasis', 'hills', 'water', 'ancient_ruins',
@@ -16,6 +27,7 @@ export const getBuildingSpriteUrl = (id: BuildingId) => `${ROOT}/buildings/${id}
 export const getUnitSpriteUrl = (id: UnitId) => `${ROOT}/units/${id}.webp`;
 export const getTerrainSpriteUrl = (terrain: TerrainType) => `${ROOT}/terrain/${terrain}.webp`;
 export const getSettlementSpriteUrl = (key: SettlementKey) => `${ROOT}/settlements/${key}.webp`;
+export const getForestSpriteUrl = (key: ForestSpriteKey) => `${ROOT}/forest/${key}.webp`;
 
 export function settlementKey({ hq, barbarian }: Pick<SettlementSprite, 'hq' | 'barbarian'>): SettlementKey {
   if (barbarian) return 'barbarian';
@@ -93,6 +105,7 @@ export function preloadPaintedSprites() {
   const urls = [
     VILLAGE_VALLEY_URL,
     ...TERRAINS.map(getTerrainSpriteUrl),
+    ...FOREST_SPRITE_KEYS.map(getForestSpriteUrl),
     ...SETTLEMENTS.map(getSettlementSpriteUrl),
     ...UNIT_IDS.map(getUnitSpriteUrl),
     ...BUILDING_IDS.map(getBuildingSpriteUrl),

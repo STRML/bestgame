@@ -1,12 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TERRAIN_DEFS, createInitialGameState, type GameState, type TerrainType } from '../../src/engine';
+import { TERRAIN_DEFS, createInitialGameState, type GameState, type TerrainType, type Tile } from '../../src/engine';
 import {
   FOG_PIXELS_PER_TILE,
   TERRAIN_PIXELS_PER_TILE,
   evaluateFogAt,
   fbm2,
+  generateForestPlacements,
   getBlendedTerrainCanvas,
   getFogOverlayCanvas,
   resetTerrainBlendCache,
@@ -14,6 +15,7 @@ import {
   smoothstep,
   valueNoise2D,
 } from '../../src/canvas/terrainBlender';
+import { FOREST_SPRITE_KEYS } from '../../src/sprites';
 
 describe('terrainBlender math and invariants', () => {
   it('keeps value noise and fBm deterministic and bounded', () => {
@@ -381,6 +383,51 @@ describe('terrainBlender caching, headless safety, and assets', () => {
       expect(buf.length).toBeGreaterThan(1000);
       expect(buf.subarray(0, 4).toString('ascii')).toBe('RIFF');
       expect(buf.subarray(8, 12).toString('ascii')).toBe('WEBP');
+    }
+  });
+
+  it('ships valid non-empty WebP forest tree sprites and scatters y-sorted groves clearing villages & lakes', () => {
+    const forestDir = path.resolve(process.cwd(), 'public/sprites/forest');
+    for (const key of FOREST_SPRITE_KEYS) {
+      const file = path.join(forestDir, `${key}.webp`);
+      expect(fs.existsSync(file), `Missing forest sprite ${file}`).toBe(true);
+      const buf = fs.readFileSync(file);
+      expect(buf.length).toBeGreaterThan(1000);
+      expect(buf.subarray(0, 4).toString('ascii')).toBe('RIFF');
+      expect(buf.subarray(8, 12).toString('ascii')).toBe('WEBP');
+    }
+
+    const w = 6;
+    const h = 6;
+    const tiles: Tile[] = [];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let terrain: TerrainType = 'forest';
+        if (x === 0 || y === 0) terrain = 'plains';
+        if (x === 4 && y === 4) terrain = 'water';
+        tiles.push({
+          x,
+          y,
+          terrain,
+          villageId: x === 2 && y === 2 ? 'v_clearing' : null,
+          ruinSite: null,
+        });
+      }
+    }
+
+    const gForest = new Float32Array(tiles.map((t) => (t.terrain === 'forest' ? 1 : 0)));
+    const gWater = new Float32Array(tiles.map((t) => (t.terrain === 'water' ? 1 : 0)));
+    const gIron = new Float32Array(tiles.length);
+    const mask = new Uint8Array(tiles.length).fill(4);
+
+    const trees = generateForestPlacements(tiles, w, h, gForest, gWater, gIron, mask);
+    expect(trees.length).toBeGreaterThan(20);
+    for (let i = 1; i < trees.length; i++) {
+      expect(trees[i].wy).toBeGreaterThanOrEqual(trees[i - 1].wy);
+    }
+    for (const t of trees) {
+      expect(Math.hypot(t.wx - 2.5, t.wy - 2.5)).toBeGreaterThanOrEqual(0.57);
+      expect(Math.hypot(t.wx - 4.5, t.wy - 4.5)).toBeGreaterThan(0.35);
     }
   });
 });
