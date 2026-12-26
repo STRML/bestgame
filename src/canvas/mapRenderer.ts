@@ -121,6 +121,38 @@ export function zoomCameraAtPoint(
   );
 }
 
+/**
+ * Applies a two-finger pinch + pan step so the exact world coordinate under
+ * `(prevMidX, prevMidY)` tracks smoothly to `(nextMidX, nextMidY)` at the new zoom.
+ */
+export function applyPinchToCamera(
+  camera: CameraState,
+  prevMidX: number,
+  prevMidY: number,
+  nextMidX: number,
+  nextMidY: number,
+  scaleRatio: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  mapWidth: number,
+  mapHeight: number
+): CameraState {
+  const safeRatio =
+    Number.isFinite(scaleRatio) && scaleRatio > 0 ? scaleRatio : 1;
+  const nextZoom = clampZoom(camera.zoom * safeRatio);
+  const worldX = camera.panX + (prevMidX - viewportWidth / 2) / camera.zoom;
+  const worldY = camera.panY + (prevMidY - viewportHeight / 2) / camera.zoom;
+  const nextPanX = worldX - (nextMidX - viewportWidth / 2) / nextZoom;
+  const nextPanY = worldY - (nextMidY - viewportHeight / 2) / nextZoom;
+  return clampCamera(
+    { panX: nextPanX, panY: nextPanY, zoom: nextZoom },
+    viewportWidth,
+    viewportHeight,
+    mapWidth,
+    mapHeight
+  );
+}
+
 export function screenToTile(
   screenX: number,
   screenY: number,

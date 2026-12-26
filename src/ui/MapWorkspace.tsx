@@ -6,6 +6,7 @@ import {
   getTileAt,
 } from '../engine';
 import {
+  applyPinchToCamera,
   centerCameraOnTile,
   clampCamera,
   clampZoom,
@@ -53,6 +54,10 @@ export function MapWorkspace({ onOpenMobileInspector }: MapWorkspaceProps) {
     width: 800,
     height: 600,
   });
+  const viewportRef = useRef(viewport);
+  viewportRef.current = viewport;
+  const mapDimsRef = useRef({ width: gameState.mapWidth, height: gameState.mapHeight });
+  mapDimsRef.current = { width: gameState.mapWidth, height: gameState.mapHeight };
 
   const initialFocus = selectedVillage ?? { x: 11, y: 11 };
   const [camera, setCamera] = useState<CameraState>(() =>
@@ -71,7 +76,21 @@ export function MapWorkspace({ onOpenMobileInspector }: MapWorkspaceProps) {
   const [jumpX, setJumpX] = useState<string>(String(initialFocus.x));
   const [jumpY, setJumpY] = useState<string>(String(initialFocus.y));
 
-  // Drag tracking
+  // Drag + multi-touch pinch tracking
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchRef = useRef<{
+    active: boolean;
+    hadPinch: boolean;
+    lastDist: number;
+    lastMidX: number;
+    lastMidY: number;
+  }>({
+    active: false,
+    hadPinch: false,
+    lastDist: 0,
+    lastMidX: 0,
+    lastMidY: 0,
+  });
   const dragRef = useRef<{
     active: boolean;
     pointerId: number;
@@ -194,19 +213,160 @@ export function MapWorkspace({ onOpenMobileInspector }: MapWorkspaceProps) {
     [gameState.mapHeight, gameState.mapWidth, onOpenMobileInspector, setSelectedTile]
   );
 
-  // Pointer handlers on main canvas
+  // Non-passive wheel (trackpad ctrl+wheel pinch & mouse wheel) + Safari gesture* listeners
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const onWheel = (e: WheelEvent) => {
+      // Prevent browser page zoom on macOS/Windows trackpad pinch (ctrlKey) and page scroll over map
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const modeScale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 120 : 1;
+      const dy = e.deltaY * modeScale;
+      if (!Number.isFinite(dy) || dy === 0) return;
+
+      const clampedDy = e.ctrlKey
+        ? Math.max(-120, Math.min(120, dy))
+        : Math.max(-240, Math.min(240, dy));
+      const sensitivity = e.ctrlKey ? 0.01 : 0.0022;
+      const factor = Math.exp(-clampedDy * sensitivity);
+
+      const vp = viewportRef.current;
+      const dims = mapDimsRef.current;
+      setCamera((prev) =>
+        zoomCameraAtPoint(
+          prev,
+          clampZoom(prev.zoom * factor),
+          sx,
+          sy,
+          vp.width,
+          vp.height,
+          dims.width,
+          dims.height
+        )
+      );
+    };
+
+    // Safari trackpad/iOS gesture events (non-standard WebKit API)
+    interface WebKitGestureEvent extends Event {
+      scale: number;
+      clientX?: number;
+      clientY?: number;
+    }
+    let lastGestureScale = 1;
+
+    const onGestureStart = (ev: Event) => {
+      ev.preventDefault();
+      const ge = ev as WebKitGestureEvent;
+      lastGestureScale = Number.isFinite(ge.scale) && ge.scale > 0 ? ge.scale : 1;
+    };
+
+    const onGestureChange = (ev: Event) => {
+      ev.preventDefault();
+      // Skip if 2-pointer touch pinch is already driving zoom (avoids double-zoom on iOS Safari)
+      if (activePointersRef.current.size >= 2) return;
+      const ge = ev as WebKitGestureEvent;
+      const scale = Number.isFinite(ge.scale) && ge.scale > 0 ? ge.scale : 1;
+      const ratio = scale / Math.max(0.01, lastGestureScale);
+      lastGestureScale = scale;
+      if (Math.abs(ratio - 1) < 0.0005) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const vp = viewportRef.current;
+      const dims = mapDimsRef.current;
+      const sx =
+        typeof ge.clientX === 'number' && Number.isFinite(ge.clientX)
+          ? ge.clientX - rect.left
+          : vp.width / 2;
+      const sy =
+        typeof ge.clientY === 'number' && Number.isFinite(ge.clientY)
+          ? ge.clientY - rect.top
+          : vp.height / 2;
+
+      setCamera((prev) =>
+        zoomCameraAtPoint(
+          prev,
+          clampZoom(prev.zoom * ratio),
+          sx,
+          sy,
+          vp.width,
+          vp.height,
+          dims.width,
+          dims.height
+        )
+      );
+    };
+
+    const onGestureEnd = (ev: Event) => {
+      ev.preventDefault();
+      lastGestureScale = 1;
+    };
+
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    canvas.addEventListener('gesturestart', onGestureStart, { passive: false });
+    canvas.addEventListener('gesturechange', onGestureChange, { passive: false });
+    canvas.addEventListener('gestureend', onGestureEnd, { passive: false });
+    return () => {
+      canvas.removeEventListener('wheel', onWheel);
+      canvas.removeEventListener('gesturestart', onGestureStart);
+      canvas.removeEventListener('gesturechange', onGestureChange);
+      canvas.removeEventListener('gestureend', onGestureEnd);
+    };
+  }, []);
+
+  // Pointer handlers on main canvas (single-finger pan + two-finger pinch-to-zoom)
+  const getFirstTwoPointers = () => {
+    const iter = activePointersRef.current.values();
+    const p1 = iter.next().value;
+    const p2 = iter.next().value;
+    if (!p1 || !p2) return null;
+    return [p1, p2] as const;
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragRef.current = {
-      active: true,
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      lastX: e.clientX,
-      lastY: e.clientY,
-      moved: false,
-    };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore synthetic pointer events in headless tests
+    }
+
+    const pointers = activePointersRef.current;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size === 1) {
+      pinchRef.current.active = false;
+      pinchRef.current.hadPinch = false;
+      dragRef.current = {
+        active: true,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        moved: false,
+      };
+    } else if (pointers.size >= 2) {
+      const pair = getFirstTwoPointers();
+      const canvas = canvasRef.current;
+      if (pair && canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const [p1, p2] = pair;
+        pinchRef.current = {
+          active: true,
+          hadPinch: true,
+          lastDist: Math.hypot(p2.x - p1.x, p2.y - p1.y),
+          lastMidX: (p1.x + p2.x) / 2 - rect.left,
+          lastMidY: (p1.y + p2.y) / 2 - rect.top,
+        };
+      }
+      dragRef.current.active = false;
+      dragRef.current.moved = true;
+      setHoveredTile(null);
+    }
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -215,6 +375,50 @@ export function MapWorkspace({ onOpenMobileInspector }: MapWorkspaceProps) {
     const rect = canvas.getBoundingClientRect();
     const localX = e.clientX - rect.left;
     const localY = e.clientY - rect.top;
+
+    const pointers = activePointersRef.current;
+    if (pointers.has(e.pointerId)) {
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    if (pointers.size >= 2) {
+      const pair = getFirstTwoPointers();
+      if (pair) {
+        const [p1, p2] = pair;
+        const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const midX = (p1.x + p2.x) / 2 - rect.left;
+        const midY = (p1.y + p2.y) / 2 - rect.top;
+
+        if (pinchRef.current.active && pinchRef.current.lastDist > 2 && dist > 2) {
+          const prevMidX = pinchRef.current.lastMidX;
+          const prevMidY = pinchRef.current.lastMidY;
+          const ratio = dist / pinchRef.current.lastDist;
+          setCamera((prev) =>
+            applyPinchToCamera(
+              prev,
+              prevMidX,
+              prevMidY,
+              midX,
+              midY,
+              ratio,
+              viewport.width,
+              viewport.height,
+              gameState.mapWidth,
+              gameState.mapHeight
+            )
+          );
+        }
+
+        pinchRef.current = {
+          active: true,
+          hadPinch: true,
+          lastDist: dist,
+          lastMidX: midX,
+          lastMidY: midY,
+        };
+      }
+      return;
+    }
 
     if (dragRef.current.active && dragRef.current.pointerId === e.pointerId) {
       const dx = e.clientX - dragRef.current.lastX;
@@ -244,7 +448,7 @@ export function MapWorkspace({ onOpenMobileInspector }: MapWorkspaceProps) {
           )
         );
       }
-    } else {
+    } else if (e.pointerType !== 'touch') {
       const tile = screenToTile(
         localX,
         localY,
@@ -259,16 +463,59 @@ export function MapWorkspace({ onOpenMobileInspector }: MapWorkspaceProps) {
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (dragRef.current.pointerId !== e.pointerId) return;
-    const wasDrag = dragRef.current.moved;
-    dragRef.current.active = false;
+    const pointers = activePointersRef.current;
+    const wasTracked = pointers.delete(e.pointerId);
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
       // ignore
     }
 
-    if (!wasDrag && canvasRef.current) {
+    // If transitioning from 2 fingers down to 1 finger, hand off smoothly to pan without tapping
+    if (pointers.size >= 2) {
+      const pair = getFirstTwoPointers();
+      const canvas = canvasRef.current;
+      if (pair && canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const [p1, p2] = pair;
+        pinchRef.current = {
+          active: true,
+          hadPinch: true,
+          lastDist: Math.hypot(p2.x - p1.x, p2.y - p1.y),
+          lastMidX: (p1.x + p2.x) / 2 - rect.left,
+          lastMidY: (p1.y + p2.y) / 2 - rect.top,
+        };
+      }
+      return;
+    }
+
+    if (pointers.size === 1) {
+      pinchRef.current.active = false;
+      const [remId, remPos] = pointers.entries().next().value as [
+        number,
+        { x: number; y: number }
+      ];
+      dragRef.current = {
+        active: true,
+        pointerId: remId,
+        startX: remPos.x,
+        startY: remPos.y,
+        lastX: remPos.x,
+        lastY: remPos.y,
+        moved: true,
+      };
+      return;
+    }
+
+    const hadPinch = pinchRef.current.hadPinch;
+    pinchRef.current.active = false;
+    pinchRef.current.hadPinch = false;
+
+    if (!wasTracked && dragRef.current.pointerId !== e.pointerId) return;
+    const wasDrag = dragRef.current.moved;
+    dragRef.current.active = false;
+
+    if (!wasDrag && !hadPinch && e.type !== 'pointercancel' && canvasRef.current) {
       const rect = canvasRef.current.getBoundingClientRect();
       const tile = screenToTile(
         e.clientX - rect.left,
@@ -286,26 +533,6 @@ export function MapWorkspace({ onOpenMobileInspector }: MapWorkspaceProps) {
         }
       }
     }
-  };
-
-  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
-    if (!canvasRef.current) return;
-    const rect = canvasRef.current.getBoundingClientRect();
-    const sx = e.clientX - rect.left;
-    const sy = e.clientY - rect.top;
-    const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    setCamera((prev) =>
-      zoomCameraAtPoint(
-        prev,
-        clampZoom(prev.zoom * factor),
-        sx,
-        sy,
-        viewport.width,
-        viewport.height,
-        gameState.mapWidth,
-        gameState.mapHeight
-      )
-    );
   };
 
   const handleZoomStep = (mult: number) => {
@@ -474,13 +701,13 @@ export function MapWorkspace({ onOpenMobileInspector }: MapWorkspaceProps) {
       <canvas
         ref={canvasRef}
         aria-label="24 by 24 Tactical Continent Map"
+        data-zoom={Math.round(camera.zoom * 100)}
         className="map-canvas block w-full h-full cursor-grab active:cursor-grabbing"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         onPointerLeave={() => setHoveredTile(null)}
-        onWheel={handleWheel}
       />
 
       {/* Screen-reader live state narration */}

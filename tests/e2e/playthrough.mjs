@@ -609,6 +609,68 @@ async function main() {
     // Also test mobile Inspector slide-over drawer opens cleanly without overflow and closes via Escape
     await page.keyboard.press('m');
     await page.waitForTimeout(80);
+
+    // Pinch-to-zoom checks: (a) two-finger touch pinch spreads zoom without popping mobile inspector,
+    // and (b) trackpad ctrl+wheel pinch zooms smoothly and prevents default browser zoom.
+    const pinchResult = await page.evaluate(() => {
+      const canvas = document.querySelector('canvas[aria-label="24 by 24 Tactical Continent Map"]');
+      if (!canvas) return { ok: false, reason: 'missing canvas' };
+      const rect = canvas.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const beforeZoom = Number(canvas.getAttribute('data-zoom') || '0');
+
+      const firePtr = (type, id, x, y) => {
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId: id,
+            pointerType: 'touch',
+            isPrimary: id === 1,
+            clientX: x,
+            clientY: y,
+          })
+        );
+      };
+      firePtr('pointerdown', 1, cx - 35, cy);
+      firePtr('pointerdown', 2, cx + 35, cy);
+      firePtr('pointermove', 1, cx - 70, cy);
+      firePtr('pointermove', 2, cx + 70, cy);
+      firePtr('pointerup', 1, cx - 70, cy);
+      firePtr('pointerup', 2, cx + 70, cy);
+
+      const wheelEv = new WheelEvent('wheel', {
+        bubbles: true,
+        cancelable: true,
+        ctrlKey: true,
+        deltaY: 40,
+        clientX: cx,
+        clientY: cy,
+      });
+      const wheelNotPrevented = canvas.dispatchEvent(wheelEv);
+      return {
+        ok: true,
+        beforeZoom,
+        wheelPrevented: !wheelNotPrevented,
+      };
+    });
+    assert.equal(pinchResult.ok, true, `Pinch setup failed: ${JSON.stringify(pinchResult)}`);
+    assert.equal(pinchResult.wheelPrevented, true, 'Trackpad ctrl+wheel pinch must call preventDefault()');
+    await page.waitForTimeout(80);
+    const afterPinchZoom = Number(
+      await page.locator('canvas[aria-label="24 by 24 Tactical Continent Map"]').getAttribute('data-zoom')
+    );
+    assert.ok(
+      afterPinchZoom > pinchResult.beforeZoom,
+      `Expected two-finger pinch to increase zoom (${pinchResult.beforeZoom} -> ${afterPinchZoom})`
+    );
+    assert.equal(
+      await page.locator('div[role="dialog"][aria-label="Tile Inspector"]').count(),
+      0,
+      'Two-finger pinch must not accidentally open mobile Tile Inspector'
+    );
+
     const mobileDialog = page.locator('div[role="dialog"][aria-label="Tile Inspector"]');
     if ((await mobileDialog.count()) === 0) {
       const inspectMobileBtn = page.locator('button', { hasText: /^Inspect \(/ });
